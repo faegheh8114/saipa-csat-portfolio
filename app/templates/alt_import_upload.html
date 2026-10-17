@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.alt_import') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('import.alt_upload_h1') }}</h1><p>{{ t('import.alt_upload_p') }}</p></div></div>
+<div class="card" style="max-width:600px;">
+  {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+  <form method="post" action="/contact-center/import" enctype="multipart/form-data">
+    <div class="form-group">
+      <label>{{ t('import.alt_file_label') }}</label>
+      <input type="file" name="file" accept=".xlsx,.xls" required>
+    </div>
+    <button type="submit" class="btn btn-primary">{{ t('import.upload') }}</button>
+  </form>
+  <p class="hint">{{ t('import.alt_upload_hint') }}</p>
+</div>
+{% endblock %}

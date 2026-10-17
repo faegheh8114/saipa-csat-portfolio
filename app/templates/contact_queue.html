@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.contact_center') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>{{ t('contact.title') }}</h1><p>{{ t('contact.subtitle') }}</p></div>
+  {% if user.role == 'admin' %}<a href="/contact-center/import" class="btn btn-primary">{{ t('contact.import_alt') }}</a>{% endif %}
+</div>
+
+<div class="card">
+  <form method="get" class="filters">
+    <select name="status" onchange="this.form.submit()">
+      <option value="">{{ t('contact.all_statuses') }}</option>
+      {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if st==status_filter }}>{{ contact_status_label(st) }}</option>{% endfor %}
+    </select>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>{{ t('contact.col_customer') }}</th><th>{{ t('contact.col_phone') }}</th><th>{{ t('contact.col_admission') }}</th><th>{{ t('contact.col_invoice') }}</th>
+        <th>{{ t('contact.col_admission_date') }}</th><th>{{ t('contact.col_delivery_date') }}</th><th>{{ t('contact.col_call_status') }}</th><th>{{ t('contact.col_attempts') }}</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in records %}
+      <tr>
+        <td>{{ c.customer.full_name }}</td>
+        <td>{{ c.customer.phone or t('common.unknown') }}</td>
+        <td>{{ c.admission.admission_number }}</td>
+        <td>{{ c.admission.invoice_number or '-' }}</td>
+        <td>{{ c.admission.admission_date | jalali if c.admission.admission_date else '-' }}</td>
+        <td>{{ c.admission.invoice_datetime | jalali if c.admission.invoice_datetime else '-' }}</td>
+        <td>
+          {% if c.status == 'مشتری راضی' %}<span class="badge badge-success">{{ contact_status_label(c.status) }}</span>
+          {% elif c.status in ['مشتری ناراضی', 'نیازمند پیگیری'] %}<span class="badge badge-danger">{{ contact_status_label(c.status) }}</span>
+          {% elif c.status == 'عدم پاسخ' %}<span class="badge badge-warning">{{ contact_status_label(c.status) }}</span>
+          {% else %}<span class="badge badge-muted">{{ contact_status_label(c.status) }}</span>{% endif %}
+        </td>
+        <td>{{ c.contact_attempts }}</td>
+        <td><a href="/contact-center/{{ c.id }}" class="btn btn-outline btn-sm">{{ t('common.view') }}</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9"><div class="empty-state">{{ t('contact.no_records') }}</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

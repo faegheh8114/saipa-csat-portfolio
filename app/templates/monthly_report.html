@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.reports') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>{{ t('reports.title', month=year_month_jalali_label) }}</h1><p>{{ t('reports.subtitle') }}</p></div>
+  <form method="get" class="filters">
+    <select name="jalali_year">
+      {% for y in year_options %}<option value="{{ y }}" {{ 'selected' if y==selected_jalali_year }}>{{ y }}</option>{% endfor %}
+    </select>
+    <select name="jalali_month">
+      {% for val, name in month_options %}<option value="{{ val }}" {{ 'selected' if val==selected_jalali_month }}>{{ jalali_month_name(val, selected_jalali_year) }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-outline btn-sm" type="submit">{{ t('reports.apply') }}</button>
+  </form>
+</div>
+{% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+
+<div class="card">
+  <h2>{{ t('reports.section1') }}</h2>
+  <div class="grid grid-3">
+    <div class="kpi"><span class="label">{{ t('dashboard.customers_reviewed') }}</span><span class="value">{{ overview.n_customers }}</span></div>
+    <div class="kpi"><span class="label">CSI</span><span class="value">{{ overview.csi if overview.csi is not none else '-' }}</span></div>
+    <div class="kpi"><span class="label">CSAT</span><span class="value">{{ overview.csat if overview.csat is not none else '-' }}%</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ t('reports.section4') }}</h2>
+  {% if comparison %}
+  <table>
+    <thead><tr><th>{{ t('comparison.col_indicator') }}</th><th>{{ t('comparison.col_company') }}</th><th>{{ t('comparison.col_dealership') }}</th><th>{{ t('comparison.col_diff') }}</th></tr></thead>
+    <tbody>
+    {% for r in comparison.rows[:6] %}
+      <tr><td>{{ question_short_label(r.code) if r.code else t('comparison.chart_company') + ' CSI' }}</td><td>{{ r.company if r.company is not none else '-' }}</td><td>{{ r.dealership if r.dealership is not none else '-' }}</td>
+      <td><span class="{{ 'delta-pos' if r.diff and r.diff>=0 else 'delta-neg' }}">{{ r.diff if r.diff is not none else '-' }}</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">{{ t('reports.section4_empty') }}</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>{{ t('reports.section5') }}</h2>
+  {% if comparison %}
+  <ul>{% for r in comparison.largest_negative_gaps %}<li>{{ question_short_label(r.code) if r.code else '' }}: <span class="delta-neg">{{ r.diff }}</span></li>{% endfor %}</ul>
+  {% else %}<div class="empty-state">{{ t('reports.section5_empty') }}</div>{% endif %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>{{ t('reports.section6') }}</h2>
+    <ul>{% for r in reasons[:5] %}<li>{{ reason_label(r.reason) }} — {{ t('reports.cases_count', count=r.count) }} ({{ r.pct }}%)</li>{% else %}<li>{{ t('reports.section6_empty') }}</li>{% endfor %}</ul>
+  </div>
+  <div class="card">
+    <h2>{{ t('reports.section7') }}</h2>
+    <ul>{% for l in lowest %}<li>{{ question_short_label(l.code) }}: {{ t('reports.avg_responses', avg=l.avg, n=l.n) }}</li>{% else %}<li>{{ t('reports.section7_empty') }}</li>{% endfor %}</ul>
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ t('reports.section8') }}</h2>
+  <table>
+    <thead><tr><th>{{ t('reports.col_title') }}</th><th>{{ t('common.owner') }}</th><th>{{ t('common.deadline') }}</th><th>{{ t('common.status') }}</th></tr></thead>
+    <tbody>
+    {% for a in open_actions %}<tr><td>{{ a.title }}</td><td>{{ owner_label(a.owner) }}</td><td>{{ a.deadline | jalali if a.deadline else '-' }}</td><td>{{ status_label(a.status) }}</td></tr>
+    {% else %}<tr><td colspan="4"><div class="empty-state">{{ t('reports.section8_empty') }}</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>{{ t('reports.section9') }}</h2>
+  <table>
+    <thead><tr><th>{{ t('reports.col_title') }}</th><th>{{ t('reports.col_baseline') }}</th><th>{{ t('reports.col_current') }}</th><th>{{ t('reports.col_target') }}</th><th>{{ t('reports.col_result') }}</th></tr></thead>
+    <tbody>
+    {% for r in action_results %}
+      <tr><td>{{ r.action.title }}</td><td>{{ r.effect.baseline if r.effect.baseline is not none else '-' }}</td>
+      <td>{{ r.effect.latest if r.effect.latest is not none else '-' }}</td><td>{{ r.effect.target if r.effect.target is not none else '-' }}</td>
+      <td>{% if r.effect.target_achieved %}<span class="badge badge-success">{{ t('reports.result_achieved') }}</span>{% elif r.effect.improvement is not none and r.effect.improvement > 0 %}<span class="badge badge-warning">{{ t('reports.result_partial') }}</span>{% else %}<span class="badge badge-danger">{{ t('reports.result_none') }}</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5"><div class="empty-state">{{ t('reports.section9_empty') }}</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>{{ t('reports.section10') }}</h2>
+  <table>
+    <thead><tr><th>{{ t('common.customer') }}</th><th>{{ t('reports.col_reason') }}</th><th>{{ t('reports.col_result') }}</th></tr></thead>
+    <tbody>
+    {% for f in unresolved %}
+      <tr><td>{{ f.survey.customer.full_name if f.survey else '-' }}</td><td>{{ reason_label(f.main_reason) or '-' }}</td><td><span class="badge badge-danger">{{ followup_result_label(f.followup_result) }}</span></td></tr>
+    {% else %}<tr><td colspan="3"><div class="empty-state">{{ t('reports.section10_empty') }}</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>{{ t('reports.section11') }}</h2>
+  {% for s in recommendations %}
+  <div class="insight-card">
+    <div class="title">{{ s.title }}</div>
+    <div class="meta">{{ t('actions.problem') }}: {{ s.problem }}</div>
+    <div class="meta">{{ t('actions.evidence') }}: {{ s.evidence }}</div>
+    <div class="meta">{{ t('reports.action_line', action=s.action, owner=owner_label(s.owner), deadline=s.deadline) }}</div>
+  </div>
+  {% else %}
+  <div class="empty-state">{{ t('reports.section11_empty') }}</div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h2>{{ t('reports.contact_performance') }}</h2>
+  <p style="color:var(--text-muted); font-size:12.5px; margin-top:-8px;">{{ t('reports.contact_performance_hint') }}</p>
+  <div class="grid grid-4" style="margin-bottom:14px;">
+    <div class="kpi"><span class="label">{{ t('reports.total_imported') }}</span><span class="value">{{ contact_performance.total_imported }}</span></div>
+    <div class="kpi"><span class="label">{{ t('reports.total_completed') }}</span><span class="value">{{ contact_performance.total_completed }}</span></div>
+    <div class="kpi"><span class="label">{{ t('reports.no_answer') }}</span><span class="value">{{ contact_performance.no_answer_count }}</span></div>
+    <div class="kpi"><span class="label">{{ t('reports.satisfaction_rate') }}</span><span class="value">{{ contact_performance.satisfaction_pct if contact_performance.satisfaction_pct is not none else '-' }}%</span></div>
+  </div>
+  <div class="grid grid-3" style="margin-bottom:14px;">
+    <div class="kpi"><span class="label">{{ t('reports.dissatisfied_customers') }}</span><span class="value" style="color:var(--danger)">{{ contact_performance.dissatisfied_count }}</span></div>
+    <div class="kpi"><span class="label">{{ t('reports.followups_created') }}</span><span class="value">{{ contact_performance.followups_created }}</span></div>
+    <div class="kpi"><span class="label">{{ t('reports.followup_requested_rate') }}</span><span class="value">{{ contact_performance.followup_requested_pct if contact_performance.followup_requested_pct is not none else '-' }}%</span></div>
+  </div>
+  <h3>{{ t('reports.daily_questions_results') }}</h3>
+  <div class="grid grid-3" style="margin-bottom:14px;">
+    <div class="kpi"><span class="label">{{ t('reports.q1_avg') }}</span><span class="value">{{ contact_performance.q1_overall_avg if contact_performance.q1_overall_avg is not none else '-' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('reports.q3_avg') }}</span><span class="value">{{ contact_performance.q3_admission_avg if contact_performance.q3_admission_avg is not none else '-' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('reports.q4_avg') }}</span><span class="value">{{ contact_performance.q4_repair_time_avg if contact_performance.q4_repair_time_avg is not none else '-' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('reports.q6_avg') }}</span><span class="value">{{ contact_performance.q6_service_quality_avg if contact_performance.q6_service_quality_avg is not none else '-' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('reports.q7_pct') }}</span><span class="value">{{ contact_performance.q7_spare_part_needed_pct if contact_performance.q7_spare_part_needed_pct is not none else '-' }}%</span></div>
+  </div>
+  <h3>{{ t('reports.daily_top_reasons') }}</h3>
+  <ul>
+    {% for r in contact_performance.top_reasons[:5] %}<li>{{ reason_label(r.reason) }} — {{ t('reports.cases_count', count=r.count) }} ({{ r.pct }}%)</li>
+    {% else %}<li>{{ t('reports.section6_empty') }}</li>{% endfor %}
+  </ul>
+  <a href="/contact-center" class="btn btn-outline btn-sm">{{ t('reports.view_contact_center') }}</a>
+</div>
+{% endblock %}

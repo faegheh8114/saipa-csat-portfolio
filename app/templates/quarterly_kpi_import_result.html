@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ t('import.kpi_result_title') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('import.kpi_result_h1') }}</h1><p>{{ t('import.kpi_result_p') }}</p></div></div>
+
+<div class="card" style="max-width:500px;">
+  <div class="row"><b>رکوردهای جدید ایجادشده:</b> {{ result.created }}</div>
+  <div class="row"><b>رکوردهای بازنویسی‌شده:</b> {{ result.replaced }}</div>
+</div>
+
+<a href="/quarterly-kpi" class="btn btn-outline" style="margin-top:6px;">ورود فایل جدید</a>
+{% endblock %}

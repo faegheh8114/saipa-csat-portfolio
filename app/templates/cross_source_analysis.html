@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.analysis') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('analysis.title') }}</h1><p>{{ t('analysis.subtitle') }}</p></div></div>
+
+{% if not has_any_data %}
+<div class="card"><div class="empty-state">{{ t('analysis.no_data') }}</div></div>
+{% else %}
+
+<div class="card">
+  <h2>{{ t('analysis.select_period') }}</h2>
+  <form method="get" action="/analysis" class="grid grid-3" style="align-items:end;">
+    <div class="form-group">
+      <label>{{ t('kpi.year') }}</label>
+      <select name="year">
+        <option value="">— {{ t('common.select') }} —</option>
+        {% for y in available_years %}
+        <option value="{{ y }}" {{ 'selected' if selected_year == y }}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>{{ t('kpi.period') }}</label>
+      <select name="quarter">
+        <option value="">— {{ t('common.select') }} —</option>
+        {% for q, label in available_quarters %}
+        <option value="{{ q }}" {{ 'selected' if selected_quarter == q }}>{{ quarter_label(label) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group"><button type="submit" class="btn btn-primary">{{ t('analysis.show') }}</button></div>
+  </form>
+</div>
+
+{% if not selection_made %}
+<div class="card"><div class="empty-state">{{ t('analysis.select_prompt') }}</div></div>
+{% elif not result.has_kpi %}
+<div class="card"><div class="empty-state">{{ result.message }}</div></div>
+{% else %}
+
+<div class="card">
+  <h2>{{ t('analysis.management_summary') }}</h2>
+  {% if not result.summary.has_findings %}
+  <div class="empty-state">{{ result.summary.text }}</div>
+  {% else %}
+  <p class="hint" style="margin-top:0;">{{ t('analysis.based_on_data', quarter=quarter_label(result.kpi.quarter_label), year=result.kpi.year, code=result.kpi.dealership_code) }}</p>
+  <div class="row"><b>{{ t('analysis.issues_identified') }}</b> {{ result.summary.main_issues | map('reason_label') | join(t('common.list_sep')) }}</div>
+  {% if result.summary.multi_source_reasons %}
+  <div class="row"><b>{{ t('analysis.multi_source_issues') }}</b> {{ result.summary.multi_source_reasons | map('reason_label') | join(t('common.list_sep')) }}</div>
+  {% endif %}
+  {% if result.summary.investigation_targets %}
+  <div class="row"><b>{{ t('analysis.needs_review') }}</b> {{ result.summary.investigation_targets | map('reason_label') | join(t('common.list_sep')) }}</div>
+  {% endif %}
+  {% if result.summary.already_tracked %}
+  <div class="row"><b>{{ t('analysis.has_open_action') }}</b>
+    {% for t_ in result.summary.already_tracked %}{{ reason_label(t_.reason) }} ({{ t('analysis.owner_label', owner=owner_label(t_.owner)) }}){{ t('common.list_sep') if not loop.last }}{% endfor %}
+  </div>
+  {% endif %}
+  <p class="hint">{{ t('analysis.review_hint') }}</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>{{ t('analysis.kpi_trend') }}</h2>
+  {% if not result.header_comparison.available %}
+  <div class="empty-state">{{ result.header_comparison.message }}</div>
+  {% else %}
+  <p class="hint" style="margin-top:0;">{{ t('analysis.compared_to', quarter=quarter_label(result.header_comparison.previous_quarter_label), year=result.header_comparison.previous_year) }}</p>
+  <div class="grid grid-3">
+    <div class="kpi"><span class="label">{{ t('analysis.overall_prev_curr') }}</span><span class="value" style="font-size:16px;">{{ result.header_comparison.overall_score.previous if result.header_comparison.overall_score.previous is not none else '—' }} ← {{ result.header_comparison.overall_score.current if result.header_comparison.overall_score.current is not none else '—' }}</span><span class="sub">{{ t('analysis.raw_change', delta=result.header_comparison.overall_score.delta if result.header_comparison.overall_score.delta is not none else '—') }}</span></div>
+    <div class="kpi"><span class="label">{{ t('analysis.rank_prev_curr') }}</span><span class="value" style="font-size:16px;">{{ result.header_comparison.rank.previous if result.header_comparison.rank.previous is not none else '—' }} ← {{ result.header_comparison.rank.current if result.header_comparison.rank.current is not none else '—' }}</span><span class="sub">{{ t('analysis.raw_change', delta=result.header_comparison.rank.delta if result.header_comparison.rank.delta is not none else '—') }}</span></div>
+    <div class="kpi"><span class="label">{{ t('analysis.sample_prev_curr') }}</span><span class="value" style="font-size:16px;">{{ result.header_comparison.sample_size.previous if result.header_comparison.sample_size.previous is not none else '—' }} ← {{ result.header_comparison.sample_size.current if result.header_comparison.sample_size.current is not none else '—' }}</span><span class="sub">{{ t('analysis.raw_change', delta=result.header_comparison.sample_size.delta if result.header_comparison.sample_size.delta is not none else '—') }}</span></div>
+  </div>
+  {% endif %}
+
+  <details style="margin-top:14px;">
+    <summary>{{ t('analysis.details_13') }}</summary>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead><tr><th>{{ t('analysis.col_indicator') }}</th><th>{{ t('analysis.col_score_change') }}</th><th>{{ t('analysis.col_avg_change') }}</th><th>{{ t('analysis.col_priority_change') }}</th></tr></thead>
+      <tbody>
+      {% for key, row in result.category_comparison.items() %}
+        <tr>
+          <td>{{ kpi_category_label(key) }}</td>
+          <td>{{ row.score.previous if row.score.previous is not none else '—' }} ← {{ row.score.current if row.score.current is not none else '—' }} ({{ row.score.delta if row.score.delta is not none else '—' }})</td>
+          <td>{{ row.average_index.previous if row.average_index.previous is not none else '—' }} ← {{ row.average_index.current if row.average_index.current is not none else '—' }} ({{ row.average_index.delta if row.average_index.delta is not none else '—' }})</td>
+          <td>{{ row.corrective_action_priority.previous if row.corrective_action_priority.previous is not none else '—' }} ← {{ row.corrective_action_priority.current if row.corrective_action_priority.current is not none else '—' }} ({{ row.corrective_action_priority.delta if row.corrective_action_priority.delta is not none else '—' }})</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+
+  {% if result.unmapped_categories %}
+  <p class="hint">{{ t('analysis.unmapped_hint', labels=(result.unmapped_categories | map(attribute='key') | map('kpi_category_label') | join(t('common.list_sep')))) }}</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>{{ t('analysis.source_comparison') }}</h2>
+  {% set ccp = result.contact_center_performance %}
+  {% if ccp.total_imported == 0 %}
+  <div class="empty-state">{{ t('analysis.no_contact_data') }}</div>
+  {% else %}
+  <div class="grid grid-4">
+    <div class="kpi"><span class="label">{{ t('analysis.imported_admissions') }}</span><span class="value">{{ ccp.total_imported }}</span></div>
+    <div class="kpi"><span class="label">{{ t('analysis.calls_completed') }}</span><span class="value">{{ ccp.total_completed }}</span></div>
+    <div class="kpi"><span class="label">{{ t('analysis.dissatisfaction_cases') }}</span><span class="value">{{ ccp.dissatisfied_count }}</span></div>
+    <div class="kpi"><span class="label">{{ t('analysis.satisfaction_pct_answered') }}</span><span class="value">{{ ccp.satisfaction_pct if ccp.satisfaction_pct is not none else '—' }}</span></div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>{{ t('analysis.issues_identified_title') }}</h2>
+  <p class="hint" style="margin-top:0;">{{ t('analysis.issues_hint') }}</p>
+  <p class="hint">{{ kpi_trigger_limitation_note }}</p>
+  {% if not result.issues %}
+  <div class="empty-state">{{ t('analysis.no_issues') }}</div>
+  {% endif %}
+  {% for issue in result.issues %}
+  <div class="insight-card">
+    <div class="title">#{{ issue.display_order }} — {{ t('analysis.topic_label', reason=reason_label(issue.reason)) }}
+      <span class="badge {{ 'badge-info' if issue.multi_source else 'badge-muted' }}" style="margin-right:8px;">
+        {{ t('analysis.multi_source_badge') if issue.multi_source else t('analysis.single_source_badge') }}
+      </span>
+      {% if issue.has_unresolved_action %}<span class="badge badge-warning">{{ t('analysis.open_action_badge') }}</span>{% endif %}
+    </div>
+
+    <div class="meta"><b>{{ t('analysis.why_shown') }}</b> {{ issue.priority_reasons | join(t('common.list_sep_semi')) }}</div>
+
+    <div class="meta" style="margin-top:8px;"><b>{{ t('analysis.direct_evidence') }}</b></div>
+    <ul style="margin:4px 0 8px; padding-inline-start:20px; font-size:13px;">
+      {% for line in issue.direct_evidence %}<li>{{ line }}</li>{% endfor %}
+    </ul>
+
+    <div class="meta"><b>{{ t('analysis.supporting_evidence') }}</b></div>
+    <ul style="margin:4px 0 8px; padding-inline-start:20px; font-size:13px;">
+      {% for line in issue.supporting_evidence %}<li>{{ line }}</li>{% endfor %}
+      {% if issue.kpi_priority is not none %}<li>{{ t('analysis.kpi_priority_note', priority=issue.kpi_priority) }}</li>{% endif %}
+    </ul>
+
+    <div class="meta"><b>{{ t('analysis.historical_evidence') }}</b></div>
+    <ul style="margin:4px 0 8px; padding-inline-start:20px; font-size:13px;">
+      {% for line in issue.historical_evidence %}<li>{{ line }}</li>{% endfor %}
+    </ul>
+
+    <div class="meta" style="margin-top:8px;"><b>{{ t('analysis.hypothesis') }}</b> {{ issue.hypothesis }}</div>
+    <div class="meta"><b>{{ t('analysis.limitation') }}</b> {{ issue.limitation }}</div>
+
+    <div class="meta" style="margin-top:8px;"><b>{{ t('analysis.action_tracking') }}</b> {{ issue.existing_action_note }}</div>
+    {% if issue.existing_actions %}
+    <ul style="margin:4px 0 8px; padding-inline-start:20px; font-size:13px;">
+      {% for a in issue.existing_actions %}
+      <li><a href="/actions/{{ a.id }}">{{ a.title }}</a> {{ t('analysis.existing_action_status', status=status_label(a.status), owner=owner_label(a.owner)) }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if user.role == 'admin' %}
+    <div class="meta" style="margin-top:8px;"><b>{{ t('analysis.recommended_action') }}</b> {{ issue.suggestion.action }} {{ t('analysis.recommended_owner', owner=owner_label(issue.suggestion.owner)) }}</div>
+    <button type="button" class="btn btn-outline btn-sm use-suggestion" data-suggestion='{{ issue.suggestion | tojson | e }}' style="margin-top:10px;">{{ t('analysis.convert_button') }}</button>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% endif %}
+{% endif %}
+
+<script>
+document.querySelectorAll('.use-suggestion').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const s = JSON.parse(btn.dataset.suggestion);
+    const params = new URLSearchParams(s).toString();
+    window.location.href = '/actions/new?' + params;
+  });
+});
+</script>
+{% endblock %}

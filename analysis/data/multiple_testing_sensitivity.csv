@@ -1,0 +1,13 @@
+variable,stage,p_raw,own_family_6_thresh,own_family_6_sig,pooled_family_12_thresh,pooled_family_12_sig,pooled_family_13_with_KW_thresh,pooled_family_13_with_KW_sig
+repair_duration_score,correlation,0.0,0.00833,True,0.00417,True,0.00385,True
+repair_duration_score,regression,3.144021838211235e-27,0.00833,True,0.00417,True,0.00385,True
+admission_process_score,correlation,0.0,0.00833,True,0.00417,True,0.00385,True
+admission_process_score,regression,1.1869401059430512e-12,0.00833,True,0.00417,True,0.00385,True
+staff_behavior_score,correlation,0.0045,0.00833,True,0.00417,False,0.00385,False
+staff_behavior_score,regression,0.0007969814488705682,0.00833,True,0.00417,True,0.00385,True
+cost_satisfaction_score,correlation,0.0001,0.00833,True,0.00417,True,0.00385,True
+cost_satisfaction_score,regression,0.00010920263100212969,0.00833,True,0.00417,True,0.00385,True
+parts_availability_score,correlation,0.294,0.00833,False,0.00417,False,0.00385,False
+parts_availability_score,regression,0.017472888023559088,0.00833,False,0.00417,False,0.00385,False
+facility_score,correlation,0.5508,0.00833,False,0.00417,False,0.00385,False
+facility_score,regression,0.9594973247175855,0.00833,False,0.00417,False,0.00385,False

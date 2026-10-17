@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>{{ a.title }}</h1><p>{{ t('actions.created_at', date=(a.created_at | jalali)) }}</p></div>
+  {% if user.role == 'admin' %}
+  <form method="post" action="/actions/{{ a.id }}/status" style="display:flex; gap:8px;">
+    <select name="status" onchange="this.form.submit()">
+      {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if st==a.status }}>{{ status_label(st) }}</option>{% endfor %}
+    </select>
+  </form>
+  {% else %}
+  <span class="badge badge-muted">{{ status_label(a.status) }}</span>
+  {% endif %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>{{ t('actions.form_action') }}</h2>
+    <div class="row"><b>{{ t('actions.problem') }}:</b> {{ a.problem }}</div>
+    <div class="row"><b>{{ t('actions.evidence') }}:</b> {{ a.evidence }}</div>
+    <div class="row"><b>{{ t('actions.root_cause') }}:</b> {{ a.root_cause }}</div>
+    <div class="row"><b>{{ t('common.owner') }}:</b> {{ owner_label(a.owner) }}</div>
+    <div class="row"><b>{{ t('actions.action_label') }}:</b> {{ a.action }}</div>
+    <div class="row"><b>{{ t('common.deadline') }}:</b> {{ a.deadline | jalali if a.deadline else '-' }}</div>
+  </div>
+
+  <div class="card">
+    <h2>{{ t('actions.measurement', kpi=a.kpi_name) }}</h2>
+    <div class="grid grid-3" style="margin-bottom:14px;">
+      <div class="kpi"><span class="label">{{ t('actions.baseline') }}</span><span class="value">{{ effect.baseline if effect.baseline is not none else '-' }}</span></div>
+      <div class="kpi"><span class="label">{{ t('actions.latest_measurement') }}</span><span class="value">{{ effect.latest if effect.latest is not none else '-' }}</span></div>
+      <div class="kpi"><span class="label">{{ t('actions.target') }}</span><span class="value">{{ effect.target if effect.target is not none else '-' }}</span></div>
+    </div>
+    {% if effect.improvement is not none %}
+    <p>{{ t('actions.change_vs_baseline') }}
+      <span class="{{ 'delta-pos' if effect.improvement > 0 else 'delta-neg' }}">{{ '+' if effect.improvement > 0 else '' }}{{ effect.improvement }}</span>
+      {% if effect.target_achieved %}<span class="badge badge-success">{{ t('actions.target_achieved') }}</span>
+      {% elif effect.target_achieved is not none %}<span class="badge badge-warning">{{ t('actions.target_not_achieved') }}</span>{% endif %}
+    </p>
+    {% endif %}
+
+    {% if user.role == 'admin' %}
+    <form method="post" action="/actions/{{ a.id }}/measure" class="grid grid-3" style="align-items:end;">
+      <div class="form-group"><label>{{ t('actions.measure_date') }}</label><input type="date" name="measured_date" value="{{ today }}" required></div>
+      <div class="form-group"><label>{{ t('actions.measure_value') }}</label><input type="number" step="0.1" name="measured_value" required></div>
+      <div class="form-group"><label>{{ t('actions.measure_note') }}</label><input type="text" name="note"></div>
+      <button type="submit" class="btn btn-primary" style="grid-column: span 3;">{{ t('actions.record_measurement') }}</button>
+    </form>
+    {% endif %}
+
+    <table style="margin-top:16px;">
+      <thead><tr><th>{{ t('actions.history_date') }}</th><th>{{ t('actions.history_value') }}</th><th>{{ t('actions.history_note') }}</th></tr></thead>
+      <tbody>
+      {% for h in effect.history %}
+        <tr><td>{{ h.date | jalali }}</td><td>{{ h.value }}</td><td>{{ h.note or '-' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

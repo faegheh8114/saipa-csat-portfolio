@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.followups') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('followup.title') }}</h1><p>{{ t('followup.subtitle') }}</p></div></div>
+
+{% macro fu_table(rows, empty_text) %}
+<table>
+  <thead><tr><th>{{ t('followup.col_customer') }}</th><th>{{ t('followup.col_issue') }}</th><th>{{ t('followup.col_initial_score') }}</th><th>{{ t('followup.col_action_taken') }}</th><th>{{ t('followup.col_staff') }}</th><th>{{ t('followup.col_followup_date') }}</th><th>{{ t('followup.col_result') }}</th><th>{{ t('followup.col_latest_score') }}</th><th></th></tr></thead>
+  <tbody>
+  {% for f in rows %}
+    <tr>
+      <td><a href="/customers/{{ f.survey.customer_id }}">{{ f.survey.customer.full_name }}</a></td>
+      <td>{{ reason_label(f.main_reason) or '-' }}</td>
+      <td>{{ f.survey.csi if f.survey.csi is not none else '-' }}</td>
+      <td>{{ action_type_label(f.action_taken_type) or '-' }}</td>
+      <td>{{ f.survey.staff.full_name if f.survey.staff else '-' }}</td>
+      <td>{{ f.followup_date | jalali if f.followup_date else '-' }}</td>
+      <td>
+        {% if f.followup_result == 'حل شد' %}<span class="badge badge-success">{{ followup_result_label(f.followup_result) }}</span>
+        {% elif f.followup_result in ['حل نشد','نیازمند اقدام بیشتر','مشتری پاسخ نداد'] %}<span class="badge badge-danger">{{ followup_result_label(f.followup_result) }}</span>
+        {% elif f.followup_result %}<span class="badge badge-warning">{{ followup_result_label(f.followup_result) }}</span>
+        {% else %}<span class="badge badge-muted">{{ t('followup.status_pending') }}</span>{% endif %}
+      </td>
+      <td>{{ f.followup_score if f.followup_score is not none else '-' }}</td>
+      <td><a href="/surveys/{{ f.survey_id }}/followup" class="btn btn-outline btn-sm">{{ t('common.edit') }}</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9"><div class="empty-state">{{ empty_text }}</div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+<div class="card">
+  <h2>{{ t('followup.due_today') }} ({{ due_today|length }})</h2>
+  {{ fu_table(due_today, t('followup.no_records')) }}
+</div>
+
+<div class="card">
+  <h2>{{ t('followup.overdue') }} ({{ overdue|length }})</h2>
+  {{ fu_table(overdue, t('followup.no_records')) }}
+</div>
+
+<div class="card">
+  <h2>{{ t('followup.recently_dissatisfied') }}</h2>
+  {{ fu_table(recently_dissatisfied, t('followup.no_records')) }}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>{{ t('followup.resolved') }} ({{ resolved|length }})</h2>
+    {{ fu_table(resolved, t('followup.no_records')) }}
+  </div>
+  <div class="card">
+    <h2>{{ t('followup.unresolved') }} ({{ unresolved|length }})</h2>
+    {{ fu_table(unresolved, t('followup.no_records')) }}
+  </div>
+</div>
+{% endblock %}

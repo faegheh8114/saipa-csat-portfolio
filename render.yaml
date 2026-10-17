@@ -1,0 +1,74 @@
+# Render Blueprint for the demo instance of this project.
+#
+# This file is NOT currently used by the live Render service — no
+# render.yaml existed in this repository before (confirmed: service
+# configuration today is entirely dashboard-managed). Applying this file
+# as a Render "Blueprint" creates a NEW web service from scratch; it does
+# not retroactively attach itself to an existing dashboard-configured
+# service. To update an existing service instead, copy the Build/Start
+# commands and the SECRET_KEY note below into that service's dashboard
+# settings by hand.
+#
+# Deliberately NOT set here: DATABASE_URL. Leaving it unset preserves the
+# already-documented, already-running behavior in app/config.py: the app
+# falls back to a local SQLite file and seeds synthetic demo data on every
+# startup (app/main.py's startup handler). On Render's free plan, a web
+# service cannot attach a persistent Disk at all (confirmed by cross-checking
+# several independent sources against Render's own blueprint spec, since this
+# environment cannot reach render.com directly to quote the primary docs) —
+# so on "plan: free" below, the filesystem is unconditionally ephemeral:
+# every redeploy, and very likely every restart after the free-tier
+# inactivity spin-down, wipes it, and the app reseeds synthetic demo data
+# from empty tables on the next startup. That is the expected, desired
+# behavior for a disposable classroom demo, not a bug. Setting DATABASE_URL
+# here would require provisioning a new paid Postgres instance, which this
+# file intentionally does not do without a separate decision to add that
+# infrastructure.
+#
+# DEMO_MODE=true below means this service refuses to start at all (see
+# app/seed.py) if DEMO_ADMIN_PASSWORD/DEMO_STAFF_PASSWORD aren't both set —
+# it will never silently fall back to the admin123/staff123 passwords
+# documented in README.md for local development.
+
+services:
+  - type: web
+    name: saipa-csat-demo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      # Render generates and stores this value itself; it is never visible
+      # to or chosen by whoever applies this blueprint. Without it, the app
+      # falls back to the hardcoded development secret and logs a startup
+      # warning (see app/main.py) — acceptable for a disposable local demo,
+      # not for a publicly reachable one.
+      - key: SECRET_KEY
+        generateValue: true
+      # Pins the same interpreter version this project was developed and
+      # tested against (confirmed via `python3 --version` in this
+      # environment); Render would otherwise pick its own current default.
+      - key: PYTHON_VERSION
+        value: 3.11.15
+      # Enables the demo-only behaviors in app/seed.py and app/main.py
+      # (fail-fast on a missing demo password instead of the insecure
+      # admin123/staff123 defaults, and disabling the public API docs).
+      # Not a secret — a plain flag, so a literal value is fine here.
+      - key: DEMO_MODE
+        value: "true"
+      # Deliberately NOT generateValue: these are passwords a human (you)
+      # must type into the login form during the demo, not an internal
+      # secret only the app itself ever reads. generateValue would make
+      # Render choose a value you'd then have to go look up; sync: false
+      # instead prompts for a value you choose yourself when applying this
+      # Blueprint (or set afterward in the service's Environment tab) —
+      # you always know it without retrieving anything from Render.
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_STAFF_PASSWORD
+        sync: false
+      # Not a secret — disables /docs, /redoc and /openapi.json so the
+      # full API route/model schema isn't publicly browsable without
+      # authentication. See app/main.py.
+      - key: DISABLE_API_DOCS
+        value: "true"

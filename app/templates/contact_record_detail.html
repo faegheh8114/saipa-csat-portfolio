@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.contact_center') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>{{ contact.customer.full_name }}</h1><p>{{ contact.customer.phone or t('contact.unknown_phone') }} · {{ t('contact.admission_no') }} {{ contact.admission.admission_number }}</p></div>
+  <a href="/contact-center" class="btn btn-outline">{{ t('contact.back_to_queue') }}</a>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>{{ t('contact.admission_info') }}</h2>
+    <div class="row"><b>{{ t('contact.customer_name') }}:</b> {{ contact.customer.full_name }}</div>
+    <div class="row"><b>{{ t('common.phone') }}:</b> {{ contact.customer.phone or '-' }}</div>
+    <div class="row"><b>{{ t('contact.vehicle') }}:</b> {{ contact.customer.vehicle_model or '-' }}{% if contact.customer.vehicle_plate %} ({{ contact.customer.vehicle_plate }}){% endif %}</div>
+    <div class="row"><b>{{ t('contact.admission_no') }}:</b> {{ contact.admission.admission_number }}</div>
+    <div class="row"><b>{{ t('contact.invoice_no') }}:</b> {{ contact.admission.invoice_number or '-' }}</div>
+    <div class="row"><b>{{ t('contact.admission_date') }}:</b> {{ contact.admission.admission_date | jalali if contact.admission.admission_date else '-' }}</div>
+    <div class="row"><b>{{ t('contact.delivery_date') }}:</b> {{ contact.admission.invoice_datetime | jalali if contact.admission.invoice_datetime else '-' }}</div>
+    <div class="row"><b>{{ t('contact.vin') }}:</b> {{ contact.admission.vin or '-' }}</div>
+    <div class="row"><b>{{ t('contact.national_code') }}:</b> {{ contact.admission.national_code or '-' }}</div>
+    <div class="row"><b>{{ t('contact.cash_noncash') }}:</b> {{ contact.admission.cash_payment or '0' }} / {{ contact.admission.noncash_payment or '0' }}</div>
+    <div class="row"><b>{{ t('contact.deposit_discount') }}:</b> {{ contact.admission.deposit or '0' }} / {{ contact.admission.discount or '0' }}</div>
+  </div>
+
+  <div class="card">
+    <h2>{{ t('contact.call_status') }}</h2>
+    <div class="row"><b>{{ t('contact.current_status') }}:</b> {{ contact_status_label(contact.status) }}</div>
+    <div class="row"><b>{{ t('contact.attempts') }}:</b> {{ contact.contact_attempts }}</div>
+    <div class="row"><b>{{ t('contact.assigned_staff') }}:</b> {{ contact.assigned_staff.full_name if contact.assigned_staff else t('common.unassigned') }}</div>
+    {% if contact.contact_date %}<div class="row"><b>{{ t('contact.last_call') }}:</b> {{ contact.contact_date | jalali }} {{ t('contact.last_call_by', name=contact.contact_employee.full_name if contact.contact_employee else '-') }}</div>{% endif %}
+
+    {% if contact.contact_date %}
+    <div class="section-divider">{{ t('contact.saved_answers') }}</div>
+    {% for q in daily_questions %}
+      {% set a = saved_answers.get(q.code) %}
+      <div class="row"><b>{{ q.code }}. {{ question_short_label(q.code) }}:</b>
+        {% if a is none %}-
+        {% elif q.qtype == SCORE_0_10 %}{{ a.value_numeric if a.value_numeric is not none else '-' }}
+        {% elif q.qtype == CHOICE %}{{ question_option_label(a.value_text) or '-' }}
+        {% elif q.qtype == YES_NO %}{% if a.value_bool is not none %}{{ yes_no(a.value_bool) }}{% else %}-{% endif %}
+        {% elif q.qtype == DATETIME %}{{ a.value_datetime | jalali if a.value_datetime else '-' }}
+        {% else %}-{% endif %}
+      </div>
+    {% endfor %}
+    <div class="row"><b>{{ t('contact.needs_followup_short') }}:</b> {% if contact.followup_requested is not none %}{{ yes_no(contact.followup_requested) }}{% else %}-{% endif %}</div>
+    {% if contact.followup_requested and contact.followup_explanation %}
+    <div class="row"><b>{{ t('contact.followup_explanation') }}:</b> {{ contact.followup_explanation }}</div>
+    {% endif %}
+    {% endif %}
+
+    {% if user.role == 'admin' %}
+    <form method="post" action="/contact-center/{{ contact.id }}/assign" style="margin-top:12px; display:flex; gap:8px;">
+      <select name="assigned_staff_id">
+        <option value="">{{ t('common.unassigned') }}</option>
+        {% for s in staff_options %}
+        <option value="{{ s.id }}" {{ 'selected' if contact.assigned_staff_id == s.id }}>{{ s.full_name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">{{ t('contact.assign') }}</button>
+    </form>
+    {% endif %}
+
+    <form method="post" action="/contact-center/{{ contact.id }}/status" style="margin-top:8px; display:flex; gap:8px;">
+      <select name="status">
+        {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if st==contact.status }}>{{ contact_status_label(st) }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">{{ t('contact.manual_status_update') }}</button>
+    </form>
+
+    {% if has_internal_followup %}
+    <div class="section-divider">{{ t('contact.internal_followup_case') }}</div>
+    <a href="/surveys/{{ contact.linked_survey_id }}/followup" class="btn btn-outline btn-sm">{{ t('contact.view_edit_followup') }}</a>
+    {% if user.role == 'admin' %}
+    <form method="get" action="/actions/new" style="display:inline;">
+      <input type="hidden" name="title" value="{{ t('prefill.action_title', name=contact.customer.full_name) }}">
+      <input type="hidden" name="problem" value="{{ t('prefill.contact_problem', admission=contact.admission.admission_number) }}">
+      <input type="hidden" name="evidence" value="{{ t('prefill.evidence_stated_reason_call', reason=reason_label(contact.main_dissatisfaction_reason) or t('prefill.unknown_reason')) }}">
+      <input type="hidden" name="root_cause" value="{{ reason_label(contact.main_dissatisfaction_reason) or '' }}">
+      <input type="hidden" name="action" value="">
+      <input type="hidden" name="owner" value="">
+      <input type="hidden" name="kpi_name" value="">
+      <input type="hidden" name="related_reason" value="{{ contact.main_dissatisfaction_reason or '' }}">
+      <button type="submit" class="btn btn-outline btn-sm">{{ t('followup.create_action') }}</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ t('contact.record_call_result') }}</h2>
+  <p style="color:var(--text-muted); font-size:12.5px; margin-top:-8px;">{{ t('contact.record_call_result_hint') }}</p>
+  {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+  <form method="post" action="/contact-center/{{ contact.id }}/contact" id="contactForm">
+    <div class="form-group">
+      <label>{{ t('contact.call_result') }}</label>
+      <div class="radio-row">
+        <label class="radio-pill"><input type="radio" name="call_result" value="satisfied" required> {{ t('contact.result_satisfied') }}</label>
+        <label class="radio-pill"><input type="radio" name="call_result" value="problem_solved"> {{ t('contact.result_problem_solved') }}</label>
+        <label class="radio-pill"><input type="radio" name="call_result" value="needs_followup"> {{ t('contact.result_needs_followup') }}</label>
+        <label class="radio-pill"><input type="radio" name="call_result" value="dissatisfied"> {{ t('contact.result_dissatisfied') }}</label>
+        <label class="radio-pill"><input type="radio" name="call_result" value="no_answer"> {{ t('contact.result_no_answer') }}</label>
+      </div>
+    </div>
+
+    <div id="dailyQuestions">
+      {% for q in daily_questions %}
+        {% set a = saved_answers.get(q.code) %}
+        <div class="form-group">
+          <label>{{ q.code }}. {{ question_text(q.code) }}</label>
+          {% if q.interpretation %}<p class="hint">{{ question_interpretation(q.code) }}</p>{% endif %}
+
+          {% if q.qtype == SCORE_0_10 %}
+            <div class="scale-0-10">
+              {% for i in range(0, 11) %}
+              <label><input type="radio" name="q_{{ q.code }}" value="{{ i }}" {{ 'checked' if a and a.value_numeric == i }}> {{ i }}</label>
+              {% endfor %}
+            </div>
+            <div class="scale-legend"><span>{{ t('survey.scale_min') }}</span><span>{{ t('survey.scale_max') }}</span></div>
+
+          {% elif q.qtype == CHOICE %}
+            <div class="radio-row">
+              {% for opt in q.options %}<label class="radio-pill"><input type="radio" name="q_{{ q.code }}" value="{{ opt }}" {{ 'checked' if a and a.value_text == opt }}> {{ question_option_label(opt) }}</label>{% endfor %}
+            </div>
+
+          {% elif q.qtype == YES_NO %}
+            <div class="radio-row">
+              <label class="radio-pill"><input type="radio" name="q_{{ q.code }}" value="yes" {{ 'checked' if a and a.value_bool == true }}> {{ t('common.yes') }}</label>
+              <label class="radio-pill"><input type="radio" name="q_{{ q.code }}" value="no" {{ 'checked' if a and a.value_bool == false }}> {{ t('common.no') }}</label>
+            </div>
+
+          {% elif q.qtype == DATETIME %}
+            <input type="datetime-local" name="q_{{ q.code }}" value="{{ a.value_datetime.isoformat(timespec='minutes') if a and a.value_datetime else '' }}">
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <div class="form-group">
+        <label>{{ t('contact.needs_followup_question') }}</label>
+        <p class="hint">{{ t('contact.needs_followup_hint') }}</p>
+        <div class="radio-row">
+          <label class="radio-pill"><input type="radio" name="followup_needed" value="بله" {{ 'checked' if contact.followup_requested == true }}> {{ t('common.yes') }}</label>
+          <label class="radio-pill"><input type="radio" name="followup_needed" value="خیر" {{ 'checked' if contact.followup_requested == false }}> {{ t('common.no') }}</label>
+        </div>
+        <div id="followupExplanationField" style="display:none; margin-top:8px;">
+          <label>{{ t('contact.short_explanation') }}</label>
+          <textarea name="followup_explanation">{{ contact.followup_explanation or '' }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="dissatisfiedFields" class="form-group" style="display:none;">
+      <label>{{ t('contact.dissatisfaction_reason') }}</label>
+      <select name="main_dissatisfaction_reason">
+        <option value="">{{ t('common.select') }}</option>
+        {% for r in reasons %}<option value="{{ r }}">{{ reason_label(r) }}</option>{% endfor %}
+      </select>
+      <label style="margin-top:10px;">{{ t('contact.dissatisfaction_explanation') }}</label>
+      <textarea name="dissatisfaction_explanation"></textarea>
+      <p style="color:var(--text-muted); font-size:12.5px;">{{ t('contact.dissatisfaction_auto_note') }}</p>
+    </div>
+
+    <button type="submit" class="btn btn-primary">{{ t('contact.submit_result') }}</button>
+  </form>
+</div>
+
+<script>
+const resultRadios = document.querySelectorAll('input[name="call_result"]');
+const dailyQuestions = document.getElementById('dailyQuestions');
+const dissatisfiedFields = document.getElementById('dissatisfiedFields');
+function toggleResultFields() {
+  const checked = document.querySelector('input[name="call_result"]:checked');
+  const value = checked ? checked.value : '';
+  dailyQuestions.style.display = (value === 'no_answer') ? 'none' : 'block';
+  dissatisfiedFields.style.display = (value === 'dissatisfied') ? 'block' : 'none';
+}
+resultRadios.forEach(r => r.addEventListener('change', toggleResultFields));
+toggleResultFields();
+
+const followupRadios = document.querySelectorAll('input[name="followup_needed"]');
+const followupExplanationField = document.getElementById('followupExplanationField');
+function toggleFollowupExplanation() {
+  const checked = document.querySelector('input[name="followup_needed"]:checked');
+  followupExplanationField.style.display = (checked && checked.value === 'بله') ? 'block' : 'none';
+}
+followupRadios.forEach(r => r.addEventListener('change', toggleFollowupExplanation));
+toggleFollowupExplanation();
+</script>
+{% endblock %}

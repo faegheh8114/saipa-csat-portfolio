@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.customers') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ t('customers.title') }}</h1>
+    <p>{{ t('customers.subtitle') }}</p>
+  </div>
+  <a href="/customers/new" class="btn btn-primary">{{ t('customers.new') }}</a>
+</div>
+
+<div class="card">
+  <form method="get" class="filters">
+    <input type="text" name="q" placeholder="{{ t('customers.search_placeholder') }}" value="{{ q }}">
+    <button type="submit" class="btn btn-outline btn-sm">{{ t('common.search') }}</button>
+  </form>
+  <table>
+    <thead><tr><th>{{ t('customers.table_name') }}</th><th>{{ t('common.phone') }}</th><th>{{ t('customers.table_vehicle') }}</th><th>{{ t('customers.table_calls') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for c in customers %}
+      <tr>
+        <td>{{ c.full_name }}</td>
+        <td>{{ c.phone }}</td>
+        <td>{{ c.vehicle_model or '-' }}</td>
+        <td>{{ c.surveys|length }}</td>
+        <td style="display:flex; gap:8px;">
+          <a href="/customers/{{ c.id }}" class="btn btn-outline btn-sm">{{ t('common.view') }}</a>
+          <a href="/surveys/new?customer_id={{ c.id }}" class="btn btn-primary btn-sm">{{ t('customers.new_call') }}</a>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5"><div class="empty-state">{{ t('customers.not_found') }}</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

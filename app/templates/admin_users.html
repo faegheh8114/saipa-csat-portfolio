@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.admin_users') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('admin.title') }}</h1><p>{{ t('admin.subtitle') }}</p></div></div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>{{ t('admin.current_users') }}</h2>
+    <table>
+      <thead><tr><th>{{ t('admin.col_username') }}</th><th>{{ t('admin.col_name') }}</th><th>{{ t('admin.col_role') }}</th><th>{{ t('common.status') }}</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td><td>{{ u.full_name }}</td>
+          <td>{{ t('nav.role_admin') if u.role == 'admin' else t('nav.role_staff') }}</td>
+          <td>{% if u.is_active %}<span class="badge badge-success">{{ t('admin.active') }}</span>{% else %}<span class="badge badge-muted">{{ t('admin.inactive') }}</span>{% endif %}</td>
+          <td>
+            {% if u.id != user.id %}
+            <form method="post" action="/admin/users/{{ u.id }}/toggle"><button class="btn btn-outline btn-sm">{{ t('admin.deactivate') if u.is_active else t('admin.activate') }}</button></form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>{{ t('admin.add_user') }}</h2>
+    <form method="post" action="/admin/users">
+      <div class="form-group"><label>{{ t('admin.col_username') }}</label><input type="text" name="username" required></div>
+      <div class="form-group"><label>{{ t('admin.col_name') }}</label><input type="text" name="full_name" required></div>
+      <div class="form-group"><label>{{ t('admin.password') }}</label><input type="password" name="password" required></div>
+      <div class="form-group"><label>{{ t('admin.role') }}</label>
+        <select name="role"><option value="staff">{{ t('nav.role_staff') }}</option><option value="admin">{{ t('nav.role_admin') }}</option></select>
+      </div>
+      <button type="submit" class="btn btn-primary">{{ t('admin.add_user') }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

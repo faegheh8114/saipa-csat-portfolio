@@ -1,0 +1,11 @@
+# Dependencies for the independent analysis in this folder only.
+# Deliberately separate from the application's own requirements.txt/
+# requirements-dev.txt — this analysis is not part of the running app and
+# does not affect its dependencies.
+pandas==3.0.6
+numpy==2.4.6
+scipy==1.17.1
+statsmodels==0.15.0
+matplotlib==3.11.2
+jupyter==1.1.1
+nbformat==5.11.1

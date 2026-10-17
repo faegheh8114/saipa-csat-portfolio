@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.followups') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ t('followup.internal_data_title', customer=survey.customer.full_name) }}</h1>
+    <p>{{ t('followup.internal_data_subtitle') }}</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:720px;">
+  {% if low_questions %}
+  <h2>{{ t('followup.low_score_questions') }}</h2>
+  <div class="tag-list" style="margin-bottom:16px;">
+    {% for lq in low_questions %}
+    <span class="tag">{{ question_short_label(lq.code) }}: <b>{{ lq.value }}</b></span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="post" action="/surveys/{{ survey.id }}/followup">
+    <div class="form-group">
+      <label>{{ t('followup.main_reason_label') }}</label>
+      <select name="main_reason">
+        <option value="">{{ t('followup.select_reason') }}</option>
+        {% for r in reasons %}
+        <option value="{{ r }}" {{ 'selected' if r == suggested_reason }}>{{ reason_label(r) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>{{ t('followup.explanation_label') }}</label>
+      <textarea name="customer_explanation">{{ existing.customer_explanation or '' if existing else '' }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label>{{ t('followup.actionable_label') }}</label>
+      <div class="radio-row">
+        <label class="radio-pill"><input type="radio" name="is_actionable" value="yes" {{ 'checked' if existing and existing.is_actionable is true }}> {{ t('common.yes') }}</label>
+        <label class="radio-pill"><input type="radio" name="is_actionable" value="no" {{ 'checked' if existing and existing.is_actionable is false }}> {{ t('common.no') }}</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>{{ t('followup.action_taken_label') }}</label>
+      <select name="action_taken_type">
+        <option value="">{{ t('followup.select_option') }}</option>
+        {% for a in action_types %}<option value="{{ a }}" {{ 'selected' if existing and existing.action_taken_type == a }}>{{ action_type_label(a) }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>{{ t('followup.action_desc_label') }}</label>
+      <textarea name="action_description">{{ existing.action_description or '' if existing else '' }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label>{{ t('followup.needs_followup_label') }}</label>
+      <div class="radio-row">
+        <label class="radio-pill"><input type="radio" name="needs_followup" value="yes" {{ 'checked' if existing and existing.needs_followup is true }}> {{ t('common.yes') }}</label>
+        <label class="radio-pill"><input type="radio" name="needs_followup" value="no" {{ 'checked' if existing and existing.needs_followup is false }}> {{ t('common.no') }}</label>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label>{{ t('followup.followup_date_label') }}</label>
+        <input type="date" name="followup_date" min="{{ today }}" value="{{ existing.followup_date.isoformat() if existing and existing.followup_date else '' }}">
+      </div>
+      <div class="form-group">
+        <label>{{ t('followup.followup_score_label') }}</label>
+        <input type="number" name="followup_score" min="0" max="10" step="1" value="{{ existing.followup_score if existing and existing.followup_score is not none else '' }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>{{ t('followup.followup_result_label') }}</label>
+      <select name="followup_result">
+        <option value="">{{ t('followup.result_not_set') }}</option>
+        {% for s in result_statuses %}<option value="{{ s }}" {{ 'selected' if existing and existing.followup_result == s }}>{{ followup_result_label(s) }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary">{{ t('followup.submit') }}</button>
+  </form>
+
+  {% if user.role == 'admin' %}
+  <form method="get" action="/actions/new" style="margin-top:16px;">
+    <input type="hidden" name="title" value="{{ t('prefill.action_title', name=survey.customer.full_name) }}">
+    <input type="hidden" name="problem" value="{{ t('prefill.survey_problem', date=survey.survey_date) }}">
+    <input type="hidden" name="evidence" value="{{ t('prefill.evidence_stated_reason', reason=reason_label(existing.main_reason if existing else suggested_reason) or t('prefill.unknown_reason')) }}">
+    <input type="hidden" name="root_cause" value="{{ reason_label(existing.main_reason if existing else suggested_reason) or '' }}">
+    <input type="hidden" name="action" value="">
+    <input type="hidden" name="owner" value="">
+    <input type="hidden" name="kpi_name" value="">
+    <input type="hidden" name="related_reason" value="{{ (existing.main_reason if existing else suggested_reason) or '' }}">
+    <button type="submit" class="btn btn-outline btn-sm">{{ t('followup.create_action') }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

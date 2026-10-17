@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ t('import.kpi_preview_title') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('import.kpi_preview_h1') }}</h1><p>{{ t('import.kpi_preview_p') }}</p></div></div>
+
+{% if conflict %}
+<div class="card">
+  <div class="login-error" style="background:var(--warning-tint); color:var(--warning);">
+    امکان ثبت اطلاعات وجود نداشت، زیرا وضعیت اعتبارسنجی از زمان پیش‌نمایش تغییر کرده است — این رکورد ممکن است در همین فاصله توسط مدیر دیگری ثبت شده باشد. اطلاعات زیر را دوباره بررسی کنید و در صورت نیاز دوباره تلاش کنید. فایل بارگذاری‌شده همچنان در دسترس است و چیزی در پایگاه داده ثبت نشد.
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>نتیجه اعتبارسنجی</h2>
+  <div class="grid grid-4" style="margin-bottom:14px;">
+    <div class="kpi"><span class="label">کل ردیف‌ها</span><span class="value">{{ validation.n_rows }}</span></div>
+    <div class="kpi"><span class="label">معتبر</span><span class="value" style="color:var(--success)">{{ validation.records | length }}</span></div>
+    <div class="kpi"><span class="label">دارای خطا</span><span class="value" style="color:var(--danger)">{{ validation.row_issues | length }}</span></div>
+    <div class="kpi"><span class="label">وضعیت</span><span class="value">{{ 'قابل ثبت' if validation.can_commit else 'ورود انجام نشد' }}</span></div>
+  </div>
+
+  {% if not validation.can_commit %}
+  <div class="login-error">این فایل ثبت نشد. تا رفع کامل موارد زیر، هیچ اطلاعاتی در پایگاه داده ذخیره نخواهد شد.</div>
+  {% endif %}
+
+  {% if validation.errors %}
+    {% for e in validation.errors %}<div class="login-error">{{ e }}</div>{% endfor %}
+  {% endif %}
+
+  {% if validation.row_issues %}
+  <details open>
+    <summary>مشاهده جزئیات خطاها ({{ validation.row_issues | length }} ردیف)</summary>
+    <table>
+      <thead><tr><th>ردیف</th><th>مشکلات</th></tr></thead>
+      <tbody>
+      {% for ri in validation.row_issues %}
+        <tr><td>{{ ri.row }}</td><td>{{ ri.issues | join('، ') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</div>
+
+{% if replace_validation %}
+<div class="card">
+  <h2>رکورد(های) تکراری</h2>
+  <div class="login-error" style="background:var(--warning-tint); color:var(--warning);">
+    برای این نمایندگی/سال/دوره پیش‌تر یک رکورد KPI فصلی ثبت شده است. ثبت عادی این فایل امکان‌پذیر نیست.
+    در صورت تمایل به بازنویسی اطلاعات موجود با مقادیر این فایل، به‌صورت صریح تأیید کنید؛ این کار داده قبلی را برای همان نمایندگی/سال/دوره حذف و با مقادیر جدید جایگزین می‌کند.
+  </div>
+  <form method="post" action="/quarterly-kpi/commit/{{ import_id }}">
+    <input type="hidden" name="replace_existing" value="1">
+    <div class="form-group">
+      <label>
+        <input type="checkbox" required>
+        بله، اطلاعات KPI فصلی موجود برای این نمایندگی/سال/دوره بازنویسی شود.
+      </label>
+    </div>
+    <button type="submit" class="btn btn-primary">بازنویسی و ثبت اطلاعات جدید</button>
+  </form>
+</div>
+{% endif %}
+
+{% if validation.can_commit %}
+{% for rec in validation.records %}
+<div class="card">
+  <h2>اطلاعات کلی{% if validation.records | length > 1 %} — ردیف {{ rec.row }}{% endif %}</h2>
+  <div class="grid grid-4">
+    <div class="kpi"><span class="label">سال</span><span class="value">{{ rec.year }}</span></div>
+    <div class="kpi"><span class="label">دوره</span><span class="value">{{ rec.quarter }}</span></div>
+    <div class="kpi"><span class="label">برچسب دوره</span><span class="value" style="font-size:15px;">{{ rec.quarter_label }}</span></div>
+    <div class="kpi"><span class="label">کد تابلو</span><span class="value">{{ rec.dealership_code }}</span></div>
+    <div class="kpi"><span class="label">نام نمایندگی</span><span class="value" style="font-size:15px;">{{ rec.dealership_name if rec.dealership_name is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">کد گارانتی</span><span class="value">{{ rec.warranty_code if rec.warranty_code is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">سایت تولید خودرو</span><span class="value" style="font-size:15px;">{{ rec.production_site if rec.production_site is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">رتبه</span><span class="value">{{ rec.rank if rec.rank is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">تعداد نمونه</span><span class="value">{{ rec.sample_size if rec.sample_size is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">وضعیت</span><span class="value">{{ rec.status if rec.status is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">رضایت کل</span><span class="value">{{ rec.overall_score if rec.overall_score is not none else '—' }}</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>جزئیات شاخص‌های KPI</h2>
+  <div style="overflow-x:auto;">
+  <table>
+    <thead><tr><th>شاخص</th><th>امتیاز</th><th>اولویت اقدام اصلاحی</th><th>شاخص میانگین</th></tr></thead>
+    <tbody>
+    {% for cat_key, vals in rec.categories.items() %}
+      <tr>
+        <td>{{ category_labels.get(cat_key, cat_key) }}</td>
+        <td>{{ vals.score if vals.score is not none else '—' }}</td>
+        <td>{{ vals.corrective_action_priority if vals.corrective_action_priority is not none else '—' }}</td>
+        <td>{{ vals.average_index if vals.average_index is not none else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endfor %}
+
+<form method="post" action="/quarterly-kpi/commit/{{ import_id }}">
+  <input type="hidden" name="replace_existing" value="0">
+  <button type="submit" class="btn btn-primary">تأیید و ثبت اطلاعات</button>
+</form>
+{% endif %}
+
+<a href="/quarterly-kpi" class="btn btn-outline" style="margin-top:14px;">ورود فایل جدید</a>
+{% endblock %}

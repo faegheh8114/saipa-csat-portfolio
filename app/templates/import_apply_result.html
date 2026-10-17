@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ t('import.apply_result_title') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>ماه {{ report.jalali_label }} <span style="color:var(--text-muted); font-weight:400; font-size:12.5px;">({{ report.year_month }} میلادی)</span></h1></div></div>
+
+<div class="card" style="max-width:600px;">
+  {% if report.action_taken == "replace" %}
+    <div class="login-error" style="background:var(--success-tint); color:var(--success);">
+      نتیجه رسمی شرکت برای این ماه با مقادیر جدید جایگزین شد.
+    </div>
+    <div class="grid grid-3" style="margin:14px 0;">
+      <div class="kpi"><span class="label">CSI</span><span class="value">{{ report.aggregate.csi if report.aggregate.csi is not none else '-' }}</span></div>
+      <div class="kpi"><span class="label">CSAT</span><span class="value">{{ report.aggregate.csat if report.aggregate.csat is not none else '-' }}%</span></div>
+      <div class="kpi"><span class="label">تعداد رکورد</span><span class="value">{{ report.aggregate.n }}</span></div>
+    </div>
+  {% else %}
+    <div class="login-error" style="background:var(--info-tint); color:var(--info);">
+      عملیات لغو شد؛ نتیجه ثبت‌شده قبلی این ماه بدون تغییر باقی ماند.
+    </div>
+  {% endif %}
+  <a href="/comparison?year_month={{ report.year_month }}" class="btn btn-outline btn-sm">مشاهده در مقایسه با نمایندگی</a>
+  <a href="/import" class="btn btn-outline btn-sm">ورود فایل جدید</a>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ t('comparison.form_title') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('comparison.form_title') }}</h1><p>{{ t('comparison.form_subtitle') }}</p></div></div>
+<div class="card" style="max-width:760px;">
+  {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+  <form method="post" action="/comparison/company-result/new">
+    <div class="grid grid-3">
+      <div class="form-group">
+        <label>{{ t('comparison.jalali_year') }}</label>
+        <select name="jalali_year">
+          {% for y in year_options %}<option value="{{ y }}" {{ 'selected' if y==default_jalali_year }}>{{ y }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{{ t('comparison.jalali_month') }}</label>
+        <select name="jalali_month">
+          {% for val, name in month_options %}<option value="{{ val }}" {{ 'selected' if val==default_jalali_month }}>{{ jalali_month_name(val) }}</option>{% endfor %}
+        </select>
+        <p class="hint">{{ t('comparison.jalali_month_hint') }}</p>
+      </div>
+      <div></div>
+      <div class="form-group"><label>{{ t('comparison.company_csi') }}</label><input type="number" step="0.1" name="csi" min="0" max="10"></div>
+      <div class="form-group"><label>{{ t('comparison.company_csat') }}</label><input type="number" step="0.1" name="csat" min="0" max="100"></div>
+    </div>
+    <div class="section-divider">{{ t('comparison.per_question') }}</div>
+    <div class="grid grid-3">
+      {% for code in questions %}
+      <div class="form-group">
+        <label>{{ question_short_label(code) }} ({{ code }})</label>
+        <input type="number" step="0.1" min="0" max="10" name="score_{{ code }}">
+      </div>
+      {% endfor %}
+    </div>
+    <button type="submit" class="btn btn-primary">{{ t('comparison.submit') }}</button>
+  </form>
+</div>
+{% endblock %}

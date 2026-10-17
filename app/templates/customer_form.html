@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ t('customer.new_title') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ t('customer.new_title') }}</h1>
+    <p>{{ t('customer.new_subtitle') }}</p>
+  </div>
+</div>
+<div class="card" style="max-width:640px;">
+  <form method="post" action="/customers/new">
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label>{{ t('customer.full_name') }}</label>
+        <input type="text" name="full_name" required>
+      </div>
+      <div class="form-group">
+        <label>{{ t('customer.phone_required') }}</label>
+        <input type="tel" name="phone" required>
+      </div>
+      <div class="form-group">
+        <label>{{ t('customer.vehicle_model') }}</label>
+        <input type="text" name="vehicle_model">
+      </div>
+      <div class="form-group">
+        <label>{{ t('customer.vehicle_plate') }}</label>
+        <input type="text" name="vehicle_plate">
+      </div>
+    </div>
+
+    <div class="section-divider">{{ t('customer.demographics') }}</div>
+    <div class="grid grid-4">
+      <div class="form-group">
+        <label>{{ t('customer.gender') }}</label>
+        <select name="gender">
+          <option value="">{{ t('customer.no_selection') }}</option>
+          <option value="مرد">{{ gender_label('مرد') }}</option>
+          <option value="زن">{{ gender_label('زن') }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{{ t('customer.age') }}</label>
+        <input type="number" name="age" min="10" max="100">
+      </div>
+      <div class="form-group">
+        <label>{{ t('customer.education') }}</label>
+        <select name="education">
+          <option value="">{{ t('customer.no_selection') }}</option>
+          <option value="زیر دیپلم">{{ education_label('زیر دیپلم') }}</option>
+          <option value="دیپلم">{{ education_label('دیپلم') }}</option>
+          <option value="کاردانی">{{ education_label('کاردانی') }}</option>
+          <option value="کارشناسی">{{ education_label('کارشناسی') }}</option>
+          <option value="کارشناسی ارشد و بالاتر">{{ education_label('کارشناسی ارشد و بالاتر') }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{{ t('customer.job') }}</label>
+        <input type="text" name="job">
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">{{ t('customer.continue_to_survey') }}</button>
+  </form>
+</div>
+{% endblock %}

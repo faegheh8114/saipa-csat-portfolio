@@ -1,0 +1,33 @@
+                             OLS Regression Results
+================================================================================
+Dep. Variable:     overall_satisfaction   R-squared:                       0.220
+Model:                              OLS   Adj. R-squared:                  0.210
+Method:                   Least Squares   F-statistic:                     22.80
+Date:                  REPRODUCIBLE RUN   Prob (F-statistic):           2.35e-34
+Time:                          00:00:00   Log-Likelihood:                -931.48
+No. Observations:                   737   AIC:                             1883.
+Df Residuals:                       727   BIC:                             1929.
+Df Model:                             9
+Covariance Type:              nonrobust
+===============================================================================================
+                                  coef    std err          t      P>|t|      [0.025      0.975]
+-----------------------------------------------------------------------------------------------
+Intercept                       1.2266      0.379      3.240      0.001       0.483       1.970
+C(vehicle_model)[T.Model-B]     0.0835      0.084      0.990      0.322      -0.082       0.249
+C(vehicle_model)[T.Model-C]     0.0290      0.085      0.342      0.732      -0.137       0.195
+C(vehicle_model)[T.Model-D]    -0.0118      0.098     -0.120      0.904      -0.205       0.181
+repair_duration_score           0.2351      0.021     11.262      0.000       0.194       0.276
+admission_process_score         0.1694      0.023      7.235      0.000       0.123       0.215
+staff_behavior_score            0.0853      0.025      3.368      0.001       0.036       0.135
+cost_satisfaction_score         0.0745      0.019      3.891      0.000       0.037       0.112
+parts_availability_score        0.0408      0.017      2.382      0.017       0.007       0.074
+facility_score                 -0.0011      0.022     -0.051      0.959      -0.045       0.043
+==============================================================================
+Omnibus:                        5.829   Durbin-Watson:                   1.891
+Prob(Omnibus):                  0.054   Jarque-Bera (JB):                6.025
+Skew:                          -0.159   Prob(JB):                       0.0492
+Kurtosis:                       3.309   Cond. No.                         202.
+==============================================================================
+
+Notes:
+[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.

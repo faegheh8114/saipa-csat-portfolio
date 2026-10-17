@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ t('login.title') }}{% endblock %}
+{% block bare_content %}
+<div class="login-page">
+  <div class="login-card">
+    <div style="display:flex; justify-content:flex-end; gap:6px; margin-bottom:10px;">
+      <a href="/set-language?lang=en&next=/login" class="btn btn-ghost btn-sm {{ 'active' if request.state.lang == 'en' else '' }}">{{ t('nav.lang_en') }}</a>
+      <a href="/set-language?lang=fa&next=/login" class="btn btn-ghost btn-sm {{ 'active' if request.state.lang == 'fa' else '' }}">{{ t('nav.lang_fa') }}</a>
+    </div>
+    <h1>{{ t('login.title') }}</h1>
+    <p class="subtitle">{{ t('login.subtitle') }}</p>
+    <p style="font-size:13px; color:var(--text); line-height:1.6; margin:0 0 10px;">{{ t('login.about') }}</p>
+    <p style="font-size:12px; color:var(--text-muted); line-height:1.6; margin:0 0 14px;">{{ t('login.synthetic_notice') }}</p>
+    {% if error %}<div class="login-error">{{ t('login.error') }}</div>{% endif %}
+    <form method="post" action="/login">
+      <div class="form-group">
+        <label>{{ t('login.username') }}</label>
+        <input type="text" name="username" required autofocus>
+      </div>
+      <div class="form-group">
+        <label>{{ t('login.password') }}</label>
+        <input type="password" name="password" required>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">{{ t('login.submit') }}</button>
+    </form>
+    <p style="font-size:11.5px; color:var(--text-muted); line-height:1.6; margin:14px 0 0;">{{ t('login.demo_access') }}</p>
+  </div>
+</div>
+{% endblock %}

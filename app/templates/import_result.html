@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ t('import.excel_result_title') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('import.excel_result_h1') }}</h1><p>{{ t('import.excel_result_p') }}</p></div></div>
+
+<div class="card" style="max-width:500px;">
+  <div class="row"><b>رکوردهای ایجادشده:</b> {{ result.created }}</div>
+  <div class="row"><b>رکوردهای نادیده گرفته‌شده (تکراری/نامعتبر):</b> {{ result.skipped }}</div>
+</div>
+
+{% for mr in month_reports %}
+<div class="card">
+  <h2>ماه {{ mr.jalali_label }} <span style="color:var(--text-muted); font-weight:400; font-size:12.5px;">({{ mr.year_month }} میلادی)</span></h2>
+
+  {% if not mr.has_data %}
+    <div class="empty-state">داده کافی برای محاسبه نتیجه رسمی این ماه در فایل بارگذاری‌شده وجود نداشت.</div>
+
+  {% elif mr.applied %}
+    <div class="login-error" style="background:var(--success-tint); color:var(--success);">
+      نتیجه رسمی شرکت برای این ماه با موفقیت ثبت شد.
+    </div>
+    <div class="grid grid-3" style="margin:14px 0;">
+      <div class="kpi"><span class="label">CSI</span><span class="value">{{ mr.aggregate.csi if mr.aggregate.csi is not none else '-' }}</span></div>
+      <div class="kpi"><span class="label">CSAT</span><span class="value">{{ mr.aggregate.csat if mr.aggregate.csat is not none else '-' }}%</span></div>
+      <div class="kpi"><span class="label">تعداد رکورد</span><span class="value">{{ mr.aggregate.n }}</span></div>
+    </div>
+    <table>
+      <thead><tr><th>سؤال</th><th>میانگین</th><th>تعداد پاسخ</th></tr></thead>
+      <tbody>
+      {% for code, d in mr.aggregate.per_question.items() if d.avg is not none %}
+        <tr><td>{{ d.label }} ({{ code }})</td><td>{{ d.avg }}</td><td>{{ d.n }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <a href="/comparison?year_month={{ mr.year_month }}" class="btn btn-outline btn-sm" style="margin-top:12px;">مشاهده در مقایسه با نمایندگی</a>
+
+  {% else %}
+    <div class="login-error" style="background:var(--warning-tint); color:var(--warning);">
+      برای این ماه پیش‌تر یک نتیجه رسمی شرکت ثبت شده است. نتیجه محاسبه‌شده جدید از فایل اخیر جایگزین نشد تا داده موجود به‌صورت خودکار پاک نشود.
+    </div>
+    <div class="grid grid-3" style="margin:14px 0;">
+      <div class="kpi"><span class="label">CSI محاسبه‌شده از فایل جدید</span><span class="value">{{ mr.aggregate.csi if mr.aggregate.csi is not none else '-' }}</span></div>
+      <div class="kpi"><span class="label">CSAT محاسبه‌شده از فایل جدید</span><span class="value">{{ mr.aggregate.csat if mr.aggregate.csat is not none else '-' }}%</span></div>
+      <div class="kpi"><span class="label">تعداد رکورد</span><span class="value">{{ mr.aggregate.n }}</span></div>
+    </div>
+    <form method="post" action="/import/apply-company-result" style="display:flex; gap:10px;">
+      <input type="hidden" name="year_month" value="{{ mr.year_month }}">
+      <button type="submit" name="action" value="replace" class="btn btn-primary btn-sm">جایگزینی نتیجه این ماه با مقادیر جدید</button>
+      <button type="submit" name="action" value="cancel" class="btn btn-outline btn-sm">لغو (نگه‌داشتن نتیجه فعلی)</button>
+    </form>
+  {% endif %}
+</div>
+{% endfor %}
+
+<a href="/import" class="btn btn-outline" style="margin-top:6px;">ورود فایل جدید</a>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t('import.kpi_upload_h1') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('import.kpi_upload_h1') }}</h1><p>{{ t('import.kpi_upload_p') }}</p></div></div>
+
+<div class="card" style="max-width:600px;">
+  <h2>{{ t('import.kpi_sample_title') }}</h2>
+  <p class="hint" style="margin-top:0;">{{ t('import.kpi_sample_hint') }}</p>
+  <a href="/quarterly-kpi/sample" class="btn btn-outline">{{ t('import.kpi_sample_download') }}</a>
+</div>
+
+<div class="card" style="max-width:600px;">
+  {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+  <form method="post" action="/quarterly-kpi" enctype="multipart/form-data">
+    <div class="form-group">
+      <label>{{ t('import.kpi_file_label') }}</label>
+      <input type="file" name="file" accept=".xlsx" required>
+    </div>
+    <button type="submit" class="btn btn-primary">{{ t('import.kpi_upload_button') }}</button>
+  </form>
+  <p class="hint">{{ t('import.kpi_upload_hint') }}</p>
+</div>
+{% endblock %}

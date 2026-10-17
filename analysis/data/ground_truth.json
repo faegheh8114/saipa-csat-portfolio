@@ -1,0 +1,28 @@
+{
+  "n_rows": 800,
+  "random_seed": 20261016,
+  "baseline": 5.3,
+  "driver_weights": {
+    "repair_duration_score": 0.35,
+    "admission_process_score": 0.25,
+    "staff_behavior_score": 0.15,
+    "cost_satisfaction_score": 0.1
+  },
+  "distractor_weights": {
+    "parts_availability_score": 0.0,
+    "facility_score": 0.0
+  },
+  "month_trend_weight": 0.18,
+  "noise_sd": 0.9,
+  "group_effect": {
+    "variable": "repair_duration_score",
+    "group": "Model-D",
+    "effect": -0.6,
+    "note": "Model-D vehicles score 0.6 points lower on repair_duration_score on average, before noise."
+  },
+  "missingness": {
+    "parts_availability_score": 0.05,
+    "facility_score": 0.05,
+    "mechanism": "MCAR (missing completely at random)"
+  }
+}

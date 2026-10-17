@@ -1,0 +1,7 @@
+variable,n,spearman_r,ci_low,ci_high,p_value,p_bonferroni,sig_uncorrected_0.05,sig_bonferroni_0.05
+repair_duration_score,800,0.339,0.278,0.399,0.0,0.0,True,True
+admission_process_score,800,0.223,0.158,0.288,0.0,0.0,True,True
+staff_behavior_score,800,0.1,0.03,0.17,0.0045,0.0273,True,True
+cost_satisfaction_score,800,0.139,0.071,0.209,0.0001,0.0005,True,True
+parts_availability_score,773,0.038,-0.032,0.105,0.294,1.0,False,False
+facility_score,761,-0.022,-0.091,0.045,0.5508,1.0,False,False

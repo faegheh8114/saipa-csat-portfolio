@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ t('import.alt_result_title') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('import.alt_result_h1') }}</h1></div></div>
+<div class="card" style="max-width:500px;">
+  <div class="row"><b>کل ردیف‌های فایل:</b> {{ result.total }}</div>
+  <div class="row"><b>پذیرش‌های جدید افزوده‌شده به صف تماس:</b> {{ result.created }}</div>
+  <div class="row"><b>تکراری (قبلاً وارد شده):</b> {{ result.duplicates }}</div>
+  <div class="row"><b>نامعتبر (نادیده گرفته‌شده):</b> {{ result.invalid }}</div>
+  <p style="font-size:13.5px; color:var(--text-muted);">
+    {{ result.total }} ردیف خوانده شد؛ {{ result.created }} مورد جدید به صف تماس اضافه شد
+    {%- if result.duplicates %}، {{ result.duplicates }} مورد تکراری (قبلاً وارد شده) نادیده گرفته شد{% endif -%}
+    {%- if result.invalid %}، {{ result.invalid }} مورد نامعتبر نادیده گرفته شد{% endif -%}.
+  </p>
+  <div style="display:flex; gap:8px; margin-top:14px;">
+    <a href="/contact-center" class="btn btn-primary">مشاهده صف تماس</a>
+    <a href="/contact-center/import" class="btn btn-outline">ورود فایل جدید</a>
+  </div>
+</div>
+{% endblock %}

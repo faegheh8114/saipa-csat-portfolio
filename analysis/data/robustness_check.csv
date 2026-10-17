@@ -1,0 +1,7 @@
+variable,coef,p_nonrobust,p_HC3_robust,sig_nonrobust_0.05,sig_HC3_0.05,conclusion_changed
+repair_duration_score,0.235,0.0,0.0,True,True,False
+admission_process_score,0.169,0.0,0.0,True,True,False
+staff_behavior_score,0.085,0.0008,0.0009,True,True,False
+cost_satisfaction_score,0.075,0.0001,0.0001,True,True,False
+parts_availability_score,0.041,0.0175,0.023,True,True,False
+facility_score,-0.001,0.9595,0.9583,False,False,False

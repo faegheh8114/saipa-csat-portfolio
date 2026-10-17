@@ -1,0 +1,7 @@
+variable,true_driver,true_weight (standardized),regression_coef (raw units),regression_p,regression_p_bonferroni,sig_uncorrected_0.05,sig_bonferroni_0.05
+repair_duration_score,True,0.35,0.235,0.0,0.0,True,True
+admission_process_score,True,0.25,0.169,0.0,0.0,True,True
+staff_behavior_score,True,0.15,0.085,0.0008,0.0048,True,True
+cost_satisfaction_score,True,0.1,0.075,0.0001,0.0007,True,True
+parts_availability_score,False,0.0,0.041,0.0175,0.1048,True,False
+facility_score,False,0.0,-0.001,0.9595,1.0,False,False

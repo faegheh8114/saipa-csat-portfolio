@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="{{ request.state.lang }}" dir="{{ request.state.dir }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{{ t('app.title') }}{% endblock %} | {{ t('brand.name') }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+{% if user %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge">CS</div>
+      <div class="brand-text">
+        <strong>{{ t('brand.name') }}</strong>
+        <span>{{ t('brand.code') }}</span>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="section-divider">{{ t('nav.group_workflow') }}</div>
+      <a href="/" class="{{ 'active' if request.url.path == '/' else '' }}">{{ t('nav.dashboard') }}</a>
+      <a href="/customers" class="{{ 'active' if request.url.path.startswith('/customers') else '' }}">{{ t('nav.customers') }}</a>
+      <a href="/followups" class="{{ 'active' if request.url.path.startswith('/followups') else '' }}">{{ t('nav.followups') }}</a>
+      <a href="/contact-center" class="{{ 'active' if request.url.path.startswith('/contact-center') and not request.url.path.startswith('/contact-center/import') else '' }}">{{ t('nav.contact_center') }}</a>
+      <a href="/actions" class="{{ 'active' if request.url.path.startswith('/actions') else '' }}">{{ t('nav.actions') }}</a>
+      <div class="section-divider">{{ t('nav.group_analysis') }}</div>
+      <a href="/comparison" class="{{ 'active' if request.url.path.startswith('/comparison') else '' }}">{{ t('nav.comparison') }}</a>
+      <a href="/reports" class="{{ 'active' if request.url.path.startswith('/reports') else '' }}">{{ t('nav.reports') }}</a>
+      <a href="/quarterly-kpi/dashboard" class="{{ 'active' if request.url.path.startswith('/quarterly-kpi/dashboard') else '' }}">{{ t('nav.quarterly_kpi_dashboard') }}</a>
+      <a href="/analysis" class="{{ 'active' if request.url.path.startswith('/analysis') else '' }}">{{ t('nav.analysis') }}</a>
+      {% if user.role == 'admin' %}
+      <div class="section-divider">{{ t('nav.group_admin') }}</div>
+      <a href="/import" class="{{ 'active' if request.url.path.startswith('/import') else '' }}">{{ t('nav.import') }}</a>
+      <a href="/contact-center/import" class="{{ 'active' if request.url.path.startswith('/contact-center/import') else '' }}">{{ t('nav.alt_import') }}</a>
+      <a href="/quarterly-kpi" class="{{ 'active' if request.url.path.startswith('/quarterly-kpi') and not request.url.path.startswith('/quarterly-kpi/dashboard') else '' }}">{{ t('nav.quarterly_kpi_import') }}</a>
+      <a href="/admin/users" class="{{ 'active' if request.url.path.startswith('/admin') else '' }}">{{ t('nav.admin_users') }}</a>
+      {% endif %}
+    </nav>
+    <div class="lang-switch" style="display:flex; gap:6px; padding:0 20px 10px;">
+      <a href="/set-language?lang=en&next={{ request.url.path | urlencode }}" class="btn btn-ghost btn-sm {{ 'active' if request.state.lang == 'en' else '' }}">{{ t('nav.lang_en') }}</a>
+      <a href="/set-language?lang=fa&next={{ request.url.path | urlencode }}" class="btn btn-ghost btn-sm {{ 'active' if request.state.lang == 'fa' else '' }}">{{ t('nav.lang_fa') }}</a>
+    </div>
+    <form action="/logout" method="post" class="logout-form">
+      <div class="user-chip">
+        <span>{{ user.full_name }}</span>
+        <small>{{ t('nav.role_admin') if user.role == 'admin' else t('nav.role_staff') }}</small>
+      </div>
+      <button type="submit" class="btn btn-ghost btn-sm">{{ t('nav.logout') }}</button>
+    </form>
+  </aside>
+  <main class="content">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+{% block bare_content %}{% endblock %}
+{% endif %}
+</body>
+</html>

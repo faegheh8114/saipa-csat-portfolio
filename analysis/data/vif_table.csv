@@ -1,0 +1,10 @@
+term,VIF
+C(vehicle_model)[T.Model-B],1.384
+C(vehicle_model)[T.Model-C],1.385
+C(vehicle_model)[T.Model-D],1.302
+repair_duration_score,1.015
+admission_process_score,1.02
+staff_behavior_score,1.009
+cost_satisfaction_score,1.016
+parts_availability_score,1.002
+facility_score,1.006

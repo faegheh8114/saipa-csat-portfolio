@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('contact.forbidden_title') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('contact.forbidden_title') }}</h1></div></div>
+<div class="card">
+  <p>{{ t('contact.forbidden_text') }}</p>
+  <a href="/contact-center" class="btn btn-outline">{{ t('contact.back_to_queue') }}</a>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ t('survey.detail_title') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ survey.customer.full_name }} — {{ survey.survey_date | jalali }}</h1>
+    <p>{{ t('survey.recorded_by', name=survey.staff.full_name if survey.staff else '-') }}</p>
+  </div>
+  <a href="/customers/{{ survey.customer_id }}" class="btn btn-outline">{{ t('survey.back_to_customer') }}</a>
+</div>
+
+{% if request.query_params.get('duplicate') %}
+<div class="card" style="border-right:4px solid var(--warning); background:var(--warning-tint); margin-bottom:16px;">
+  {{ t('survey.duplicate_notice') }}
+</div>
+{% endif %}
+
+<div class="grid grid-3">
+  <div class="card kpi"><span class="label">CSI</span><span class="value">{{ survey.csi if survey.csi is not none else '-' }}</span></div>
+  <div class="card kpi"><span class="label">CSAT</span><span class="value">{{ survey.csat if survey.csat is not none else '-' }}%</span></div>
+  <div class="card kpi"><span class="label">{{ t('common.status') }}</span><span class="value">
+    {% if survey.is_low_score %}<span class="badge badge-danger">{{ t('survey.status_needs_followup') }}</span>{% else %}<span class="badge badge-success">{{ t('survey.status_favorable') }}</span>{% endif %}
+  </span></div>
+</div>
+
+<div class="card">
+  <h2>{{ t('survey.official_answers') }}</h2>
+  <table>
+    <thead><tr><th>{{ t('survey.col_code') }}</th><th>{{ t('survey.col_question') }}</th><th>{{ t('survey.col_answer') }}</th></tr></thead>
+    <tbody>
+    {% for q in questions %}
+      {% set a = answers.get(q.code) %}
+      {% if a %}
+      <tr>
+        <td>{{ q.code }}</td>
+        <td>{{ question_short_label(q.code) }}</td>
+        <td>
+          {% if a.value_numeric is not none %}{{ a.value_numeric }} / 10
+          {% elif a.value_bool is not none %}{{ yes_no(a.value_bool) }}
+          {% elif a.value_datetime is not none %}{{ a.value_datetime | jalali }} {{ a.value_datetime.strftime('%H:%M') }}
+          {% elif a.value_text %}{{ question_option_label(a.value_text) }}
+          {% else %}-{% endif %}
+        </td>
+      </tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if survey.is_low_score %}
+<div class="card">
+  <h2>{{ t('survey.internal_data') }}</h2>
+  {% if survey.internal_followup %}
+    {% set fu = survey.internal_followup %}
+    <div class="grid grid-2">
+      <div><b>{{ t('survey.main_reason') }}:</b> {{ reason_label(fu.main_reason) or '-' }}</div>
+      <div><b>{{ t('survey.actionable') }}:</b> {{ yes_no(fu.is_actionable) if fu.is_actionable is not none else '-' }}</div>
+      <div><b>{{ t('survey.action_taken') }}:</b> {{ action_type_label(fu.action_taken_type) or '-' }}</div>
+      <div><b>{{ t('survey.needs_followup') }}:</b> {{ yes_no(fu.needs_followup) if fu.needs_followup is not none else '-' }}</div>
+      <div><b>{{ t('survey.followup_date') }}:</b> {{ fu.followup_date | jalali if fu.followup_date else '-' }}</div>
+      <div><b>{{ t('survey.followup_result') }}:</b> {{ followup_result_label(fu.followup_result) or '-' }}</div>
+    </div>
+    {% if fu.customer_explanation %}<p><b>{{ t('survey.customer_explanation') }}:</b> {{ fu.customer_explanation }}</p>{% endif %}
+    <a href="/surveys/{{ survey.id }}/followup" class="btn btn-outline btn-sm">{{ t('survey.edit_followup') }}</a>
+  {% else %}
+    <p>{{ t('survey.low_score_no_followup') }}</p>
+    <a href="/surveys/{{ survey.id }}/followup" class="btn btn-primary btn-sm">{{ t('survey.complete_followup_form') }}</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

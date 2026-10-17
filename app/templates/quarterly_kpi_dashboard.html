@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.quarterly_kpi_dashboard') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('kpi.title') }}</h1><p>{{ t('kpi.subtitle') }}</p></div></div>
+
+{% if not has_any_data %}
+<div class="card">
+  <div class="empty-state">{{ t('kpi.no_data') }}</div>
+</div>
+{% else %}
+
+<div class="card">
+  <h2>{{ t('kpi.select_period') }}</h2>
+  <form method="get" action="/quarterly-kpi/dashboard" class="grid grid-3" style="align-items:end;">
+    <div class="form-group">
+      <label>{{ t('kpi.year') }}</label>
+      <select name="year">
+        <option value="">— {{ t('common.select') }} —</option>
+        {% for y in available_years %}
+        <option value="{{ y }}" {{ 'selected' if selected_year == y }}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>{{ t('kpi.period') }}</label>
+      <select name="quarter">
+        <option value="">— {{ t('common.select') }} —</option>
+        {% for q, label in available_quarters %}
+        <option value="{{ q }}" {{ 'selected' if selected_quarter == q }}>{{ quarter_label(label) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>{{ t('kpi.indicator') }}</label>
+      <select name="category">
+        <option value="">{{ t('kpi.no_indicator') }}</option>
+        {% for key in category_keys %}
+        <option value="{{ key }}" {{ 'selected' if selected_category == key }}>{{ kpi_category_label(key) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="grid-column:1 / -1;">
+      <button type="submit" class="btn btn-primary">{{ t('kpi.show') }}</button>
+    </div>
+  </form>
+</div>
+
+{% if not selection_made %}
+<div class="card">
+  <div class="empty-state">{{ t('kpi.select_prompt') }}</div>
+</div>
+{% elif selected is none %}
+<div class="card">
+  <div class="empty-state">{{ t('kpi.no_record_found') }}</div>
+</div>
+{% else %}
+
+<div class="card">
+  <h2>{{ t('kpi.quarter_summary') }}</h2>
+  <div class="grid grid-4">
+    <div class="kpi"><span class="label">{{ t('kpi.overall_score') }}</span><span class="value">{{ selected.overall_score if selected.overall_score is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('kpi.rank') }}</span><span class="value">{{ selected.rank if selected.rank is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('kpi.sample_size') }}</span><span class="value">{{ selected.sample_size if selected.sample_size is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('kpi.status') }}</span><span class="value">{{ selected.status if selected.status is not none else '—' }}</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ t('kpi.dealership_info') }}</h2>
+  <div class="grid grid-4">
+    <div class="kpi"><span class="label">{{ t('kpi.dealership_code') }}</span><span class="value">{{ selected.dealership_code }}</span></div>
+    <div class="kpi"><span class="label">{{ t('kpi.dealership_name') }}</span><span class="value" style="font-size:15px;">{{ selected.dealership_name if selected.dealership_name is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('kpi.warranty_code') }}</span><span class="value">{{ selected.warranty_code if selected.warranty_code is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('kpi.production_site') }}</span><span class="value" style="font-size:15px;">{{ selected.production_site if selected.production_site is not none else '—' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('kpi.year_label') }}</span><span class="value">{{ selected.year }}</span></div>
+    <div class="kpi"><span class="label">{{ t('kpi.period_label') }}</span><span class="value" style="font-size:15px;">{{ quarter_label(selected.quarter_label) }}</span></div>
+    <div class="kpi"><span class="label">{{ t('kpi.status') }}</span><span class="value">{{ selected.status if selected.status is not none else '—' }}</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ t('kpi.categories_raw') }}</h2>
+  <div style="overflow-x:auto;">
+  <table>
+    <thead><tr><th>{{ t('kpi.col_indicator') }}</th><th>{{ t('kpi.col_score') }}</th><th>{{ t('kpi.col_avg_index') }}</th><th>{{ t('kpi.col_priority') }}</th></tr></thead>
+    <tbody>
+    {% for row in kpi_rows %}
+      <tr>
+        <td>{{ kpi_category_label(row.key) }}</td>
+        <td>{{ row.score if row.score is not none else '—' }}</td>
+        <td>{{ row.average_index if row.average_index is not none else '—' }}</td>
+        <td>{{ row.corrective_action_priority if row.corrective_action_priority is not none else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ t('kpi.raw_scores_chart') }}</h2>
+  {% if score_chart_labels %}
+  <div class="chart-wrap"><canvas id="scoreChart"></canvas></div>
+  <p class="hint">{{ t('kpi.chart_hint') }}</p>
+  {% else %}
+  <div class="empty-state">{{ t('kpi.no_score_recorded') }}</div>
+  {% endif %}
+</div>
+
+{% endif %}
+
+<div class="card">
+  <h2>{{ t('kpi.quarterly_history') }}</h2>
+  {% if history_rows %}
+  <div style="overflow-x:auto;">
+  <table>
+    <thead><tr><th>{{ t('kpi.year_label') }}</th><th>{{ t('kpi.period_label') }}</th><th>{{ t('kpi.overall_score') }}</th><th>{{ t('kpi.rank') }}</th><th>{{ t('kpi.sample_size') }}</th></tr></thead>
+    <tbody>
+    {% for h in history_rows %}
+      <tr>
+        <td>{{ h.year }}</td>
+        <td>{{ quarter_label(h.quarter_label) }}</td>
+        <td>{{ h.overall_score if h.overall_score is not none else '—' }}</td>
+        <td>{{ h.rank if h.rank is not none else '—' }}</td>
+        <td>{{ h.sample_size if h.sample_size is not none else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not has_multiple_quarters %}
+  <p class="hint">{{ t('kpi.single_quarter_hint') }}</p>
+  {% endif %}
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>{{ t('kpi.overall_trend') }}</h2>
+  {% if not has_multiple_quarters %}
+  <div class="empty-state">{{ t('kpi.need_two_quarters') }}</div>
+  {% elif overall_trend_values %}
+  <div class="chart-wrap"><canvas id="overallTrendChart"></canvas></div>
+  <p class="hint">{{ t('kpi.overall_trend_hint') }}</p>
+  {% else %}
+  <div class="empty-state">{{ t('kpi.no_overall_value') }}</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>{{ t('kpi.selected_indicator_trend') }}</h2>
+  {% if not has_multiple_quarters %}
+  <div class="empty-state">{{ t('kpi.need_two_quarters_indicator') }}</div>
+  {% elif not selected_category %}
+  <div class="empty-state">{{ t('kpi.select_indicator_prompt') }}</div>
+  {% elif category_trend_insufficient %}
+  <div class="empty-state">{{ t('kpi.insufficient_data_indicator', label=kpi_category_label(selected_category)) }}</div>
+  {% else %}
+  <div class="chart-wrap"><canvas id="categoryTrendChart"></canvas></div>
+  <p class="hint">{{ t('kpi.indicator_trend_hint', label=kpi_category_label(selected_category)) }}</p>
+  {% endif %}
+</div>
+
+{% endif %}
+
+<script src="/static/js/chart.umd.min.js"></script>
+<script>
+{% if score_chart_labels %}
+new Chart(document.getElementById('scoreChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ score_chart_labels | tojson }},
+    datasets: [{ label: {{ t('kpi.chart_score_label') | tojson }}, data: {{ score_chart_values | tojson }}, backgroundColor: '#0f766e' }]
+  },
+  // No fixed min/max axis: the KPI score scale is not documented anywhere
+  // in this project (see the Phase 3 Data Semantics Audit), so the axis is
+  // left to auto-scale rather than assuming a range like 0-10 or 0-100.
+  options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y' }
+});
+{% endif %}
+
+{% if has_multiple_quarters and overall_trend_values %}
+new Chart(document.getElementById('overallTrendChart'), {
+  type: 'line',
+  data: {
+    labels: {{ overall_trend_labels | map('quarter_label') | list | tojson }},
+    datasets: [{ label: {{ t('kpi.overall_score') | tojson }}, data: {{ overall_trend_values | tojson }}, borderColor: '#b8202e', backgroundColor: '#b8202e22', tension: .3 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false }
+});
+{% endif %}
+
+{% if has_multiple_quarters and selected_category and not category_trend_insufficient %}
+new Chart(document.getElementById('categoryTrendChart'), {
+  type: 'line',
+  data: {
+    labels: {{ category_trend_labels | map('quarter_label') | list | tojson }},
+    datasets: [{ label: {{ t('kpi.chart_score_label') | tojson }}, data: {{ category_trend_values | tojson }}, borderColor: '#0f766e', backgroundColor: '#0f766e22', tension: .3 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false }
+});
+{% endif %}
+</script>
+{% endblock %}

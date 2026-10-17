@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ t('actions.new_title') }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ t('actions.new_title') }}</h1><p>{{ t('actions.new_subtitle') }}</p></div></div>
+<div class="card" style="max-width:720px;">
+  <form method="post" action="/actions/new">
+    <div class="form-group"><label>{{ t('actions.form_title') }}</label><input type="text" name="title" value="{{ prefill.title or '' }}" required></div>
+    <div class="form-group"><label>{{ t('actions.form_problem') }}</label><textarea name="problem" required>{{ prefill.problem or '' }}</textarea></div>
+    <div class="form-group"><label>{{ t('actions.form_evidence') }}</label><textarea name="evidence" required>{{ prefill.evidence or '' }}</textarea></div>
+    <div class="form-group"><label>{{ t('actions.form_root_cause') }}</label><input type="text" name="root_cause" value="{{ prefill.root_cause or '' }}" required></div>
+    <div class="form-group"><label>{{ t('actions.form_action') }}</label><textarea name="action" required>{{ prefill.action or '' }}</textarea></div>
+    <div class="grid grid-2">
+      <div class="form-group"><label>{{ t('actions.form_owner') }}</label><input type="text" name="owner" value="{{ prefill.owner or '' }}" required></div>
+      <div class="form-group"><label>{{ t('actions.form_deadline') }}</label><input type="date" name="deadline" value="{{ prefill.deadline or '' }}"></div>
+    </div>
+    <div class="grid grid-3">
+      <div class="form-group"><label>{{ t('actions.form_kpi') }}</label><input type="text" name="kpi_name" value="{{ prefill.kpi_name or '' }}" required></div>
+      <div class="form-group"><label>{{ t('actions.form_baseline') }}</label><input type="number" step="0.1" name="baseline_value" value="{{ prefill.baseline_value or '' }}"></div>
+      <div class="form-group"><label>{{ t('actions.form_target') }}</label><input type="number" step="0.1" name="target_value" value="{{ prefill.target_value or '' }}"></div>
+    </div>
+    <input type="hidden" name="related_question_code" value="{{ prefill.related_question_code or '' }}">
+    <input type="hidden" name="related_reason" value="{{ prefill.related_reason or '' }}">
+    <button type="submit" class="btn btn-primary">{{ t('actions.submit') }}</button>
+  </form>
+</div>
+{% endblock %}

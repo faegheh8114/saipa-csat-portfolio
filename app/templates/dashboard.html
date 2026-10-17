@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.dashboard') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>{{ t('dashboard.title') }}</h1><p>{{ t('dashboard.subtitle') }}</p></div>
+  <div style="display:flex; gap:8px;">
+    <a href="/export/surveys" class="btn btn-outline btn-sm">{{ t('dashboard.export_surveys') }}</a>
+    <a href="/customers/new" class="btn btn-primary btn-sm">{{ t('dashboard.new_call') }}</a>
+  </div>
+</div>
+
+<!-- Tier 1: Overview - what is the current customer satisfaction situation? -->
+<div class="section-divider">{{ t('dashboard.tier_overview') }}</div>
+<div class="grid grid-4">
+  <div class="card kpi kpi-hero">
+    <span class="label">CSI</span><span class="value">{{ overview.csi if overview.csi is not none else '-' }}</span>
+    {% if overview.n_scored %}<div class="hint" style="margin-top:2px;">{{ t('dashboard.pct_sample_size', n=overview.n_scored) }}</div>{% endif %}
+  </div>
+  <div class="card kpi kpi-hero">
+    <span class="label">CSAT</span><span class="value">{{ overview.csat if overview.csat is not none else '-' }}%</span>
+    {% if overview.n_scored %}<div class="hint" style="margin-top:2px;">{{ t('dashboard.pct_sample_size', n=overview.n_scored) }}</div>{% endif %}
+  </div>
+  <div class="card kpi kpi-hero">
+    <span class="label">{{ t('dashboard.satisfaction_pct') }}</span>
+    <span class="value">{{ overview.satisfaction_pct if overview.satisfaction_pct is not none else '-' }}%</span>
+    {% if overview.n_scored %}<div class="hint" style="margin-top:2px;">{{ t('dashboard.pct_sample_size', n=overview.n_scored) }}</div>{% endif %}
+  </div>
+  <div class="card kpi kpi-hero">
+    <span class="label">{{ t('dashboard.dissatisfaction_pct') }}</span>
+    <span class="value" style="color:var(--danger)">{{ overview.dissatisfaction_pct if overview.dissatisfaction_pct is not none else '-' }}%</span>
+    {% if overview.n_scored %}<div class="hint" style="margin-top:2px;">{{ t('dashboard.pct_sample_size', n=overview.n_scored) }}</div>{% endif %}
+  </div>
+</div>
+<p class="hint" style="margin:6px 2px 0;">{{ t('dashboard.customers_reviewed') }}: <strong>{{ overview.n_customers }}</strong></p>
+
+<!-- Tier 2: Trends - which indicators/trends deserve attention? -->
+<div class="section-divider">{{ t('dashboard.tier_trends') }}</div>
+<div class="card">
+  <h2>{{ t('dashboard.trend_over_time') }}</h2>
+  <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+</div>
+
+<!-- Tier 3: Evidence - compact question/reason breakdowns + a comparison teaser -->
+<div class="section-divider">{{ t('dashboard.tier_evidence') }}</div>
+<div class="grid grid-2">
+  <div class="card">
+    <h2>{{ t('dashboard.question_performance') }}</h2>
+    <div class="chart-wrap"><canvas id="questionChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>{{ t('dashboard.main_reasons') }}</h2>
+    {% if reasons %}
+    <div class="chart-wrap"><canvas id="reasonChart"></canvas></div>
+    {% else %}
+    <div class="empty-state">{{ t('dashboard.no_records_yet') }}</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card card-compact">
+  <h2>{{ t('dashboard.company_comparison') }}{% if latest_company_month_jalali %} ({{ t('dashboard.company_comparison_month', month=latest_company_month_jalali) }}){% endif %}</h2>
+  {% if comparison %}
+  <div class="grid grid-3">
+    <div class="kpi"><span class="label">{{ t('dashboard.company_csi') }}</span><span class="value">{{ comparison.rows[0].company if comparison.rows else '-' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('dealership.csi') }}</span><span class="value">{{ comparison.rows[0].dealership if comparison.rows else '-' }}</span></div>
+    <div class="kpi"><span class="label">{{ t('dashboard.diff') }}</span>
+      <span class="value {{ 'delta-pos' if comparison.rows and comparison.rows[0].diff and comparison.rows[0].diff>=0 else 'delta-neg' }}">
+        {{ comparison.rows[0].diff if comparison.rows else '-' }}
+      </span>
+    </div>
+  </div>
+  <a href="/comparison" class="btn btn-outline btn-sm" style="margin-top:10px;">{{ t('dashboard.view_comparison') }}</a>
+  {% else %}
+  <div class="empty-state">{{ t('dashboard.no_company_result') }} <a href="/comparison/company-result/new">{{ t('dashboard.record_result') }}</a></div>
+  {% endif %}
+</div>
+
+<!-- Tier 4: Actions & Follow-up - what needs attention, and how is progress tracked? -->
+<div class="section-divider">{{ t('dashboard.tier_actions') }}</div>
+<div class="grid grid-3">
+  <div class="card kpi"><span class="label">{{ t('dashboard.low_score_calls') }}</span><span class="value">{{ overview.low_score_surveys }}</span></div>
+  <div class="card kpi"><span class="label">{{ t('dashboard.unresolved_complaints') }}</span><span class="value">{{ overview.unresolved_complaints }}</span></div>
+  <div class="card kpi"><span class="label">{{ t('dashboard.followups_due') }}</span><span class="value">{{ overview.followups_due }}</span></div>
+</div>
+<div class="grid grid-3">
+  <div class="card kpi"><span class="label">{{ t('dashboard.open_actions') }}</span><span class="value">{{ open_actions_count }}</span></div>
+  <div class="card kpi"><span class="label">{{ t('dashboard.completed_actions') }}</span><span class="value">{{ completed_actions_count }}</span></div>
+  <div class="card kpi"><span class="label">{{ t('dashboard.improved_actions') }}</span><span class="value" style="color:var(--success)">{{ improved_actions_count }}</span></div>
+</div>
+
+<div class="card card-compact">
+  <h2>{{ t('dashboard.followup_center') }}</h2>
+  <p>{{ t('dashboard.followup_center_hint', link='<a href="/followups">' + t('dashboard.followup_center') + '</a>') | safe }}</p>
+</div>
+
+{% if suggestions %}
+<div class="card card-compact">
+  <h2>{{ t('dashboard.top_issues_suggestions') }}</h2>
+  {% for s in suggestions %}
+  <div class="insight-card">
+    <div class="title">{{ s.title }}</div>
+    <div class="meta">{{ s.evidence }}</div>
+  </div>
+  {% endfor %}
+  <a href="/actions" class="btn btn-outline btn-sm" style="margin-top:6px;">{{ t('dashboard.view_suggestions') }}</a>
+</div>
+{% endif %}
+
+<!-- Tier 5: Additional insights & details - supporting breakdowns and links to full detail pages -->
+<div class="section-divider">{{ t('dashboard.tier_insights') }}</div>
+
+{% if delivery_stats.n > 0 %}
+<div class="card">
+  <h2>{{ t('dashboard.delivery_time') }}</h2>
+  <p style="color:var(--text-muted); font-size:12.5px; margin-top:-8px;">{{ t('dashboard.delivery_time_hint') }}</p>
+  <div class="grid grid-3">
+    <div class="kpi"><span class="label">{{ t('dashboard.analyzable_cases') }}</span><span class="value">{{ delivery_stats.n }}</span></div>
+    <div class="kpi"><span class="label">{{ t('dashboard.avg_delay_hours') }}</span><span class="value">{{ delivery_stats.avg_delay_hours }}</span></div>
+    <div class="kpi"><span class="label">{{ t('dashboard.on_time_rate') }}</span><span class="value">{{ delivery_stats.on_time_pct }}%</span></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>{{ t('dashboard.csi_by_gender') }}</h3>
+    <table>
+      <thead><tr><th>{{ t('dashboard.group') }}</th><th>{{ t('dashboard.avg_csi') }}</th><th>{{ t('dashboard.count') }}</th></tr></thead>
+      <tbody>{% for s in segment_gender %}<tr><td>{{ gender_label(s.key) }}</td><td>{{ s.avg }}</td><td>{{ s.n }}</td></tr>{% else %}<tr><td colspan="3"><div class="empty-state">{{ t('dashboard.no_data') }}</div></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>{{ t('dashboard.csi_by_education') }}</h3>
+    <table>
+      <thead><tr><th>{{ t('dashboard.group') }}</th><th>{{ t('dashboard.avg_csi') }}</th><th>{{ t('dashboard.count') }}</th></tr></thead>
+      <tbody>{% for s in segment_education %}<tr><td>{{ education_label(s.key) }}</td><td>{{ s.avg }}</td><td>{{ s.n }}</td></tr>{% else %}<tr><td colspan="3"><div class="empty-state">{{ t('dashboard.no_data') }}</div></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ t('dashboard.insights') }}</h2>
+  <p class="hint" style="margin-top:-4px;">{{ t('dashboard.insights_methodology_hint') }}</p>
+  {% for c in correlations %}
+  <div class="insight-card">
+    <div class="title">{{ c.description }}</div>
+    <div class="meta">{{ c.note }}</div>
+  </div>
+  {% endfor %}
+  <a href="/analysis" class="btn btn-outline btn-sm" style="margin-top:6px;">{{ t('dashboard.view_analysis') }}</a>
+</div>
+
+<script src="/static/js/chart.umd.min.js"></script>
+<script>
+const questionData = {{ question_avgs | tojson }};
+const labels = Object.keys(questionData).map(k => questionData[k].label + ' (' + k + ')');
+const values = Object.keys(questionData).map(k => questionData[k].avg);
+
+new Chart(document.getElementById('questionChart'), {
+  type: 'bar',
+  data: { labels, datasets: [{ label: {{ t('dashboard.chart_avg_score') | tojson }}, data: values, backgroundColor: '#b8202e' }] },
+  options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { min: 0, max: 10 } } }
+});
+
+{% if reasons %}
+new Chart(document.getElementById('reasonChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ reasons | map(attribute='reason') | map('reason_label') | list | tojson }},
+    datasets: [{ label: {{ t('dashboard.chart_case_count') | tojson }}, data: {{ reasons | map(attribute='count') | list | tojson }}, backgroundColor: '#0f766e' }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y' }
+});
+{% endif %}
+
+const trend = {{ trend | tojson }};
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: trend.map(t => t.jalali_label),
+    datasets: [
+      { label: 'CSI', data: trend.map(t => t.csi), borderColor: '#b8202e', backgroundColor: '#b8202e22', tension: .3 },
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 10 } } }
+});
+</script>
+{% endblock %}

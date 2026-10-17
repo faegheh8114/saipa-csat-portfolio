@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.actions') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ t('actions.title') }}</h1>
+    <p>{{ t('actions.subtitle') }}</p>
+  </div>
+  {% if user.role == 'admin' %}<a href="/actions/new" class="btn btn-primary">{{ t('actions.new') }}</a>{% endif %}
+</div>
+
+{% if suggestions and user.role == 'admin' %}
+<div class="card">
+  <h2>{{ t('actions.suggestions') }}</h2>
+  <p style="color:var(--text-muted); font-size:12.5px; margin-top:-8px;">{{ t('actions.suggestions_hint') }}</p>
+  {% for s in suggestions %}
+  <div class="insight-card">
+    <div class="title">{{ s.title }}</div>
+    <div class="meta">{{ t('actions.problem') }}: {{ s.problem }}</div>
+    <div class="meta">{{ t('actions.evidence') }}: {{ s.evidence }}</div>
+    <div class="meta">{{ t('actions.root_cause') }}: {{ s.root_cause }} | {{ t('actions.suggested_owner') }}: {{ owner_label(s.owner) }} | {{ t('actions.suggested_deadline') }}: {{ s.deadline }}</div>
+    <form method="get" action="/actions/new" style="margin-top:10px;">
+      {% for k, v in s.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <button formaction="javascript:void(0)" type="button" class="btn btn-outline btn-sm use-suggestion"
+        data-suggestion='{{ s | tojson | e }}'>{{ t('actions.convert_to_action') }}</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="filters">
+    <form method="get" style="display:flex; gap:10px;">
+      <select name="status" onchange="this.form.submit()">
+        <option value="">{{ t('actions.all_statuses') }}</option>
+        {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if st==status_filter }}>{{ status_label(st) }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  {% for it in items %}
+  {% set a = it.action %}
+  {% set e = it.effect %}
+  <div class="action-card">
+    <div style="display:flex; justify-content:space-between;">
+      <b>{{ a.title }}</b>
+      <span class="badge {{ 'badge-success' if a.status=='تکمیل شده' else 'badge-warning' if a.status=='در حال اجرا' else 'badge-muted' }}">{{ status_label(a.status) }}</span>
+    </div>
+    <div class="row"><b>{{ t('actions.col_owner') }}:</b> {{ owner_label(a.owner) }}</div>
+    <div class="row"><b>{{ t('actions.col_deadline') }}:</b> {{ a.deadline or '-' }}</div>
+    <div class="row"><b>{{ t('actions.col_kpi') }}:</b> {{ a.kpi_name }} — {{ t('actions.baseline_to_current', baseline=e.baseline if e.baseline is not none else '-', current=e.latest if e.latest is not none else '-', target=e.target if e.target is not none else '-') }}</div>
+    {% if e.improvement is not none %}
+    <div class="row"><b>{{ t('actions.result') }}:</b>
+      <span class="{{ 'delta-pos' if e.improvement > 0 else 'delta-neg' }}">{{ '+' if e.improvement > 0 else '' }}{{ e.improvement }}</span>
+      {% if e.target_achieved %}<span class="badge badge-success" style="margin-right:8px;">{{ t('actions.target_achieved') }}</span>{% endif %}
+    </div>
+    {% endif %}
+    <a href="/actions/{{ a.id }}" class="btn btn-outline btn-sm" style="margin-top:8px;">{{ t('actions.detail_and_measure') }}</a>
+  </div>
+  {% else %}
+  <div class="empty-state">{{ t('actions.no_actions_yet') }}</div>
+  {% endfor %}
+</div>
+
+<script>
+document.querySelectorAll('.use-suggestion').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const s = JSON.parse(btn.dataset.suggestion);
+    const params = new URLSearchParams(s).toString();
+    window.location.href = '/actions/new?' + params;
+  });
+});
+</script>
+{% endblock %}
