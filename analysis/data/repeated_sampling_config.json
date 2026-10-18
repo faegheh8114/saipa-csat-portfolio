@@ -1,0 +1,14 @@
+{
+  "description": "Repeated-sampling experiment on synthetic data only; not real dealership data.",
+  "base_seed": 700000,
+  "n_replicates": 5000,
+  "seeds": "700000..704999",
+  "single_dataset_seed_excluded": 20261016,
+  "n_per_dataset": 800,
+  "alpha": 0.05,
+  "bonferroni_family_size": 6,
+  "group_effect_arm": -0.6,
+  "group_null_arm": 0.0,
+  "acceptance_rule": "nominal value inside the 99% Wilson interval of each null rejection rate, group-test size, and CI coverage rate",
+  "generator_default_csv_sha256": "d658864e1a207bc396bf102e0ea0f1cec2a719e7ab3a0373a8f154229792ae27"
+}
