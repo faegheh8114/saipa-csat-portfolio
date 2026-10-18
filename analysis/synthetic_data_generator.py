@@ -11,8 +11,10 @@ indicators below are generic, self-explanatory synthetic variables invented
 for this analysis only.
 
 ------------------------------------------------------------------------
-GROUND TRUTH (the actual data-generating process — written down BEFORE any
-analysis is run, so "recovering" it later is a real validation, not hindsight):
+GROUND TRUTH (the actual data-generating process, specified in this file and
+in data/ground_truth.json; the analysis checks how well it can be recovered.
+The repository history does not independently timestamp when these values
+were fixed relative to the analysis):
 
   overall_satisfaction (0-10) is generated as:
       5.3                                        baseline
@@ -95,7 +97,18 @@ def _zscore(x: np.ndarray) -> np.ndarray:
     return (x - x.mean()) / sd
 
 
-def generate(seed: int = RANDOM_SEED, n: int = N) -> pd.DataFrame:
+def generate(seed: int = RANDOM_SEED, n: int = N, group_effect: float | None = None) -> pd.DataFrame:
+    """Generate one synthetic dataset.
+
+    group_effect overrides the documented Model-D shift on
+    repair_duration_score (default: GROUND_TRUTH["group_effect"]["effect"]).
+    It exists so the repeated-sampling experiment can calibrate the group
+    tests under a true null (group_effect=0.0). The shift is a deterministic
+    addition and consumes no random numbers, so the default call produces
+    byte-identical output to the version without this parameter.
+    """
+    if group_effect is None:
+        group_effect = GROUND_TRUTH["group_effect"]["effect"]
     rng = np.random.default_rng(seed)
 
     month = rng.choice(MONTHS, size=n)
@@ -110,7 +123,7 @@ def generate(seed: int = RANDOM_SEED, n: int = N) -> pd.DataFrame:
     repair_duration_score = score(6.6, 1.6)
     repair_duration_score = np.where(
         vehicle_model == "Model-D",
-        np.clip(repair_duration_score + GROUND_TRUTH["group_effect"]["effect"], 0, 10),
+        np.clip(repair_duration_score + group_effect, 0, 10),
         repair_duration_score,
     )
     admission_process_score = score(7.0, 1.4)
