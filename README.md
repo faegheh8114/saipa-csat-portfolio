@@ -13,24 +13,23 @@ deployment. The UI defaults to English for an international/academic
 audience, with Persian/RTL available as a secondary language via a
 session-level switch (`app/i18n.py`).
 
-## Live demo
+## Demo
 
-**[saipa-mashayekh-3299-csat-1.onrender.com](https://saipa-mashayekh-3299-csat-1.onrender.com)**
+A hosted demo instance exists; its address and sign-in details are available
+from the author on request. They are not published here because neither
+account in this system (`admin`, `staff`) is a read-only role — both can
+create or modify records (see `app/routers/customers.py`, `survey_router.py`,
+`contact_center_router.py`).
 
-**All data in this demo is synthetic** — seeded automatically on startup
+**All data in the demo is synthetic** — seeded automatically on startup
 (`app/seed.py`). This describes what the application seeds and how it
-behaves; it is not a claim about the live instance's exact database
+behaves; it is not a claim about the hosted instance's exact database
 contents at any given moment.
 
-**Sign-in:** login credentials are not published here. Neither account in
-this system (`admin`, `staff`) is a write-restricted, read-only role — both
-can create or modify records (see `app/routers/customers.py`,
-`survey_router.py`, `contact_center_router.py`) — so publishing either on a
-public page would mean handing out write access. For demo access,
-contact the author. To explore the application independently, follow the
+To explore the application independently, follow the
 [Local installation and development](#local-installation-and-development)
 instructions below, which include the seeded local-development
-credentials. These credentials are not valid against the live demo.
+credentials. These credentials are not valid against the hosted demo.
 
 Suggested exploration path once signed in: **Dashboard** → **Satisfaction &
 KPI Analysis** → **Corrective Actions** → switch to **Persian** (language
@@ -227,31 +226,41 @@ limitations, in
 
 ## Independent statistical analysis (synthetic data)
 
-A separate, self-contained exercise in [`analysis/`](analysis/) validates
-the statistical methodology above — Spearman correlation, bootstrap
-confidence intervals, multiple regression, VIF/effect-size diagnostics,
-and multiple-testing correction — against a **synthetic** dataset with a
-fully documented, known generating process, asking whether these methods
-correctly recover known true drivers and reject known null variables. It
-does not describe this application's real data or real customers, and
-none of its numbers should be read as a finding about Saipa, this
-dealership, or any actual customer. Running statistical tests is not the
-same thing as building a predictive model — nothing in this repository
-trains or deploys a machine-learning model of any kind; `analysis/`
-exercises classical hypothesis testing and regression only. See
-[`analysis/README.md`](analysis/README.md) to reproduce it and
-[`analysis/report.md`](analysis/report.md) for the full write-up,
-findings, and limitations.
+A separate, self-contained exercise in [`analysis/`](analysis/) checks the
+statistical methods above against **synthetic** data whose true structure
+is known: four indicators that drive overall satisfaction, two that do not,
+and a group shift for one vehicle model. It works at two levels:
+
+- one generated dataset, analysed in full (correlation, regression,
+  diagnostics, group comparison, trend);
+- 5,000 independently generated datasets, to measure how often the methods
+  report false effects, detect real ones, and cover the true value with
+  their confidence intervals.
+
+Main results on this generator: false-positive rates match their nominal
+levels (about 5% per test uncorrected, about 1% with Bonferroni); the
+correction lowers the chance of any false driver from 9.9% to 1.9% but also
+lowers detection of the weakest true driver from 84% to 62%; 95% confidence
+intervals contain the true coefficient in 94–95% of datasets.
+
+None of these numbers is a finding about real customers or a real
+dealership. Nothing in this repository trains or deploys a machine-learning
+model; `analysis/` uses classical hypothesis tests and regression only. See
+[`analysis/report.md`](analysis/report.md) for the write-up and
+[`analysis/README.md`](analysis/README.md) to reproduce it.
 
 ## Testing
 
 ```bash
+# Python 3.11 (the pinned versions do not install on 3.13)
 pip install -r requirements-dev.txt
 python -m pytest tests/ -v
 ```
 
-**449 tests, all passing** (last verified locally; CI runs the same suite
-on every push/PR to `main`), covering the CSI/CSAT formula's edge cases,
+**454 application tests, all passing** (last verified locally; CI runs the
+same suite on every push/PR to `main`). A separate CI job runs the 38 tests
+in `analysis/` with that folder's own pinned requirements. The application
+tests cover the CSI/CSAT formula's edge cases,
 conditional-question analytics, company-vs-dealership comparison, Excel
 import/export validation, the follow-up/corrective-action workflow, RBAC
 (including direct-URL access), the Jalali conversion layer, the ALT
@@ -338,9 +347,9 @@ Grounded in the gaps above, not a roadmap of invented features:
   Windows server and a second physical client, closing the one deployment
   path that's written down but not yet verified end-to-end.
 - Extend the independent validation in [`analysis/`](analysis/) — currently
-  one synthetic dataset — with a second one that deliberately breaks the
-  linearity assumption, to see whether the same methodology still
-  recognizes when it's being asked a question it can't answer well.
+  one generator with independent, linear drivers — with generators whose
+  drivers are correlated with each other or act non-linearly, to see where
+  the same methods stop recovering the known structure.
 
 ## Local installation and development
 
@@ -363,7 +372,7 @@ the database and seeds demo data:
   each contact-queue status.
 
 These are local-development seed credentials only — they are not valid
-against the public live demo (see **Live demo** above), and should be
+against the hosted demo (see **Demo** above), and should be
 changed before any real deployment.
 
 Configuration is centralized in `app/config.py`, which loads an optional
