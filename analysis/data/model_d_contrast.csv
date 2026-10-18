@@ -1,0 +1,10 @@
+quantity,value
+"mean difference, Model-D minus Models A-C",-0.363
+95% CI low (Welch),-0.652
+95% CI high (Welch),-0.074
+true shift in the generator,-0.6
+Kruskal-Wallis p (pre-specified),0.1967
+Welch t p (post hoc),0.0142
+"Welch t p, Bonferroni x2",0.0284
+Mann-Whitney p (post hoc),0.0324
+"Mann-Whitney p, Bonferroni x2",0.0649

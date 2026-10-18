@@ -1,0 +1,7 @@
+variable,true_coef_raw,estimate,ci95_low,ci95_high,ci_contains_truth
+repair_duration_score,0.229,0.235,0.194,0.276,True
+admission_process_score,0.182,0.169,0.123,0.215,True
+staff_behavior_score,0.12,0.085,0.036,0.135,True
+cost_satisfaction_score,0.06,0.075,0.037,0.112,True
+parts_availability_score,0.0,0.041,0.007,0.074,False
+facility_score,0.0,-0.001,-0.045,0.043,True
