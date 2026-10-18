@@ -298,8 +298,8 @@ def _finalize_priority(issues: list[dict], lang: str = "fa") -> None:
             n = len(issue["recurrence_quarters"])
             reasons_shown.append(_pick(
                 lang,
-                f"این موضوع در {n} فصل واقعی گذشته نیز ثبت شده است (تکرارشونده)",
-                f"This topic was also recorded in {n} other real past quarter(s) (recurring)",
+                f"این موضوع در {n} فصل واردشده گذشته نیز ثبت شده است (تکرارشونده)",
+                f"This topic was also recorded in {n} other previously imported quarter(s) (recurring)",
             ))
         if issue["total_affected_records"]:
             n = issue["total_affected_records"]
@@ -410,24 +410,24 @@ def _build_issues(db: Session, kpi: models.QuarterlyCompanyKPI, history: list[mo
         if recurrence_quarters:
             historical_evidence.append(_pick(
                 lang,
-                f"این موضوع پیش‌تر در {len(recurrence_quarters)} فصل واقعی دیگر نیز با شکایت ثبت‌شده مشاهده شده است: "
+                f"این موضوع پیش‌تر در {len(recurrence_quarters)} فصل واردشده دیگر نیز با شکایت ثبت‌شده مشاهده شده است: "
                 + "، ".join(q["quarter_label"] for q in recurrence_quarters) + ".",
-                f"This topic was also previously observed with a recorded complaint in {len(recurrence_quarters)} other real quarter(s): "
+                f"This topic was also previously observed with a recorded complaint in {len(recurrence_quarters)} other imported quarter(s): "
                 + ", ".join(i18n.quarter_label(q["quarter_label"], lang) for q in recurrence_quarters) + ".",
             ))
         else:
             historical_evidence.append(_pick(
                 lang,
-                "این موضوع در فصل‌های واقعی پیشین (در صورت وجود) برای همین علت ثبت نشده بود.",
-                "This topic was not recorded for this same reason in previous real quarters (if any exist).",
+                "این موضوع در فصل‌های واردشده پیشین (در صورت وجود) برای همین علت ثبت نشده بود.",
+                "This topic was not recorded for this same reason in previously imported quarters (if any exist).",
             ))
         if existing_actions and not unresolved_actions:
             historical_evidence.append(_pick(
                 lang,
                 "این موضوع علی‌رغم وجود اقدام اصلاحی قبلی با وضعیت «تکمیل‌شده/لغو‌شده»، "
-                "مجدداً در این دوره با شواهد واقعی ثبت شده است.",
+                "مجدداً در این دوره در شواهد ثبت‌شده مشاهده شده است.",
                 "Despite a previous corrective action with status \"Completed/Cancelled\", "
-                "this topic has been recorded again in this period with real evidence.",
+                "this topic appears again in this period's recorded evidence.",
             ))
 
         hypothesis = _pick(
