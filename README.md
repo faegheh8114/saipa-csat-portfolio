@@ -15,21 +15,25 @@ session-level switch (`app/i18n.py`).
 
 ## Demo
 
-A hosted demo instance exists; its address and sign-in details are available
-from the author on request. They are not published here because neither
-account in this system (`admin`, `staff`) is a read-only role — both can
-create or modify records (see `app/routers/customers.py`, `survey_router.py`,
-`contact_center_router.py`).
+No hosted demo is running at the moment. The repository is prepared for
+deployment to Render through its Blueprint configuration (see
+[Deployment (Render)](#deployment-render) below). If a demo instance is set
+up, its address and sign-in details will be shared on request rather than
+published here, because neither demo account (`admin`, `staff1`) is
+read-only — both can create or modify records (see
+`app/routers/customers.py`, `survey_router.py`, `contact_center_router.py`).
 
 **All data in the demo is synthetic** — seeded automatically on startup
 (`app/seed.py`). This describes what the application seeds and how it
-behaves; it is not a claim about the hosted instance's exact database
+behaves; it is not a claim about a hosted instance's exact database
 contents at any given moment.
 
 To explore the application independently, follow the
 [Local installation and development](#local-installation-and-development)
-instructions below, which include the seeded local-development
-credentials. These credentials are not valid against the hosted demo.
+instructions below, which explain how to set your own local sign-in
+passwords. A deployment configured as described under
+[Deployment (Render)](#deployment-render) uses its own demo passwords,
+not the built-in development defaults.
 
 Suggested exploration path once signed in: **Dashboard** → **Satisfaction &
 KPI Analysis** → **Corrective Actions** → switch to **Persian** (language
@@ -257,7 +261,7 @@ pip install -r requirements-dev.txt
 python -m pytest tests/ -v
 ```
 
-**454 application tests, all passing** (last verified locally; CI runs the
+**479 application tests, all passing** (last verified locally; CI runs the
 same suite on every push/PR to `main`). A separate CI job runs the 38 tests
 in `analysis/` with that folder's own pinned requirements. The application
 tests cover the CSI/CSAT formula's edge cases,
@@ -286,14 +290,15 @@ Each test uses its own throwaway SQLite database, never the dev database.
 - **Session cookies are signed** with `SECRET_KEY` (Starlette
   `SessionMiddleware`); the app logs a startup warning whenever it is still
   running on the default development secret, since a known secret lets
-  anyone forge a session cookie.
+  anyone forge a session cookie, and on Render it refuses to start with a
+  missing or default `SECRET_KEY` (see [Deployment (Render)](#deployment-render)).
 - **No real customer data is checked into this repository.** The seeded
   demo data in `app/seed.py` (customer names, vehicle models, call
   outcomes) is synthetic, generated at startup, and never derived from a
   real dealership's records. Excel files imported through the UI are
   written to a local, git-ignored `uploads/` directory (`app/importer.py`,
   `app/alt_importer.py`) — never committed to version control.
-- **`DEMO_MODE`** (see the environment-variable table above) exists
+- **`DEMO_MODE`** (see the environment-variable table below) exists
   specifically to harden a public-facing deployment: it refuses to start
   with a missing demo password instead of silently falling back to an
   insecure default, and it hides the OpenAPI docs so the full route/model
@@ -353,27 +358,44 @@ Grounded in the gaps above, not a roadmap of invented features:
 
 ## Local installation and development
 
+Python 3.11 is the supported version (it is what CI and the Render
+Blueprint use); the pinned dependencies do not install on Python 3.13.
+
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
+python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8811
 ```
 
 No environment variables are required for local development — with
 nothing set, the app falls back to a local SQLite file
-(`saipa_csat.db`) and a development session secret. First run auto-creates
-the database and seeds demo data:
+(`saipa_csat.db`) and a built-in development session secret. First run
+auto-creates the database and seeds demo data:
 
-- Admin: `admin` / `admin123`
-- Staff: `staff1` / `staff123`
+- Two accounts: `admin` (admin role) and `staff1` (staff role)
 - ~25 demo customers with call history, some flagged low-score with
   follow-ups, demo company results, an example corrective action with a
   measurement history, and demo ALT admissions/contact records covering
   each contact-queue status.
 
-These are local-development seed credentials only — they are not valid
-against the hosted demo (see **Demo** above), and should be
-changed before any real deployment.
+**Sign-in passwords.** This README does not list passwords. To choose your
+own, create a private `.env` file in the repository root (it is
+git-ignored) that sets `DEMO_MODE=true`, `DEMO_ADMIN_PASSWORD` and
+`DEMO_STAFF_PASSWORD`, plus a `SECRET_KEY` of your own; start from a fresh
+database, since seeding only sets passwords for accounts that do not exist
+yet. Demo mode also hides the API docs locally. The test suite never reads
+this file: `tests/conftest.py` sets `CSAT_SKIP_DOTENV=1`, so tests always
+use their own temporary database and settings.
+
+If `DEMO_MODE` is left off, the app creates the two accounts with built-in
+development default passwords defined in `app/seed.py`. Those defaults are
+not secret: they are in the source code and in this repository's Git
+history (earlier versions of this README listed them), so treat them as
+public. Any deployment reachable by others must therefore run with
+`DEMO_MODE` on and its own demo passwords (see
+[Deployment (Render)](#deployment-render)). Seeding never changes the
+password of an account that already exists, so a persistent database that
+was first seeded with the defaults keeps them until they are changed.
 
 Configuration is centralized in `app/config.py`, which loads an optional
 `.env` file:
@@ -381,20 +403,80 @@ Configuration is centralized in `app/config.py`, which loads an optional
 | Variable       | Purpose                       | Default (if unset)                   |
 |----------------|--------------------------------|----------------------------------------|
 | `DATABASE_URL` | SQLAlchemy connection string  | `sqlite:///./saipa_csat.db`            |
-| `SECRET_KEY`   | Session cookie signing key    | `dev-secret-change-me-in-production`   |
+| `SECRET_KEY`   | Session cookie signing key    | a built-in development secret (public in `app/config.py`; never use it outside local development) |
 | `DEMO_MODE`    | Public-demo hardening (see below) | off |
 | `DEMO_ADMIN_PASSWORD` / `DEMO_STAFF_PASSWORD` | Required only if `DEMO_MODE` is on | unset |
 | `DISABLE_API_DOCS` | Hide `/docs`, `/redoc`, `/openapi.json` | off (forced on whenever `DEMO_MODE` is on) |
+| `CSAT_SKIP_DOTENV` | `1` skips loading `.env` (set by the test suite) | unset (`.env` is loaded) |
+| `RENDER` | Set by Render itself, never by hand; turns on the deployment guard below | unset |
 
-A real environment variable always wins over `.env`; `.env` is entirely
-optional. A bare `postgres://` URL is automatically rewritten to
-`postgresql://`, which SQLAlchemy 2.x requires.
+`.env` is entirely optional, and a real environment variable always wins
+over the same name in `.env`. The plain names `DATABASE_URL` and
+`SECRET_KEY` take precedence over the legacy aliases `CSAT_DATABASE_URL`
+and `CSAT_SECRET_KEY` wherever each is set, so a plain name in `.env` also
+overrides a legacy alias set in the real environment. A bare `postgres://`
+URL is automatically rewritten to `postgresql://`, which SQLAlchemy 2.x
+requires.
 
-`DEMO_MODE` only matters for a publicly-reachable instance: with it on,
-`app/seed.py` refuses to start unless `DEMO_ADMIN_PASSWORD` and
-`DEMO_STAFF_PASSWORD` are both set — it will not silently fall back to the
-hardcoded `admin123`/`staff123` local-dev passwords — and the app hides its
-OpenAPI docs. Locally, none of this applies: leave it unset.
+With `DEMO_MODE` on, `app/seed.py` refuses to start unless
+`DEMO_ADMIN_PASSWORD` and `DEMO_STAFF_PASSWORD` are both set — it will not
+silently fall back to the built-in development passwords — and the app
+hides its OpenAPI docs. It is required for any publicly reachable instance
+and optional locally.
+
+**Public deployments (Render):** always run with `DEMO_MODE=true`, unique,
+strong values for `DEMO_ADMIN_PASSWORD` and `DEMO_STAFF_PASSWORD` entered
+privately, and a securely generated `SECRET_KEY` (the Render Blueprint
+generates one).
+
+**Deployment guard.** When `RENDER` is set (Render sets it on every
+service), `validate_deployment_settings()` in `app/config.py` runs first in the startup
+handler, before any database access or seeding, and the app refuses to
+start unless `DEMO_MODE` is explicitly true (`1`, `true` or `yes`; an
+unset, false or unrecognized value is rejected) and `SECRET_KEY` (or its
+legacy alias) is set, not the built-in development secret, and at least 32
+characters long. The length floor only rejects obviously weak values; it
+does not prove a secret is strong. The error names the failing settings,
+never their values. Outside Render nothing changes: a missing
+`SECRET_KEY` still falls back to the development secret with a warning —
+even with `DEMO_MODE` on — so any other public host must set it explicitly.
+
+## Deployment (Render)
+
+The application is intended to be deployed to Render from this repository's
+Blueprint, [`render.yaml`](render.yaml), which defines one free-plan web
+service. No service has been created from it yet; creating one is done in
+the Render Dashboard by creating a new Blueprint from this repository.
+
+What the Blueprint configures:
+
+- **Build and start:** `pip install -r requirements.txt`, then
+  `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+- **Python:** `PYTHON_VERSION` is pinned to a Python 3.11 release.
+- **`SECRET_KEY`:** generated by Render (`generateValue`), so it is never
+  chosen by hand or stored in this repository. Do not remove it: on Render
+  the app refuses to start if `SECRET_KEY` is missing, empty, the known
+  development secret, or shorter than 32 characters.
+- **`DEMO_MODE` and `DISABLE_API_DOCS`:** both on, so `/docs`, `/redoc` and
+  `/openapi.json` are disabled. On Render the app refuses to start unless
+  `DEMO_MODE` is explicitly true.
+- **`DEMO_ADMIN_PASSWORD` and `DEMO_STAFF_PASSWORD`:** marked `sync: false`.
+  Render asks for them once, while the Blueprint is first created. Choose
+  strong, unique values, enter them privately, and never commit them. If
+  either is missing, the app refuses to start.
+
+Things to know before making a deployment public:
+
+- **Data is reset regularly.** No `DATABASE_URL` is set, so the app uses
+  SQLite. Render's free plan has an ephemeral filesystem: the database and
+  any uploaded files are lost on every redeploy, restart, or spin-down after
+  inactivity, and the synthetic demo data is seeded again on the next start.
+- **Demo accounts are not read-only.** The demo admin account can create
+  users, import Excel files and edit records, so share sign-in details
+  privately and never import real data into a public instance.
+- **The public URL is fixed at creation.** Render assigns the
+  `onrender.com` address when the service is created; renaming the service
+  later does not change it.
 
 ## Further documentation
 

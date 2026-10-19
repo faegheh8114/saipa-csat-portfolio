@@ -7,7 +7,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .config import SECRET_KEY, DEFAULT_SECRET_KEY, DISABLE_API_DOCS
 from .database import Base, engine, SessionLocal
-from . import seed, i18n
+from . import config, seed, i18n
 from .routers import (
     auth_router, customers, survey_router, followup_router, actions_router,
     comparison_router, import_router, export_router, dashboard_router, reports_router, admin_router,
@@ -119,6 +119,10 @@ def _apply_lightweight_migrations():
 
 @app.on_event("startup")
 def on_startup():
+    # First, before touching the database: on Render, refuse to start with
+    # DEMO_MODE off or a missing/default SECRET_KEY (see app/config.py). A
+    # no-op when RENDER is not set.
+    config.validate_deployment_settings()
     _apply_lightweight_migrations()
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()

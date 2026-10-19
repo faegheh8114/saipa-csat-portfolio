@@ -24,9 +24,9 @@ def _resolve(env: dict) -> tuple[str, str]:
 def _base_env(**overrides) -> dict:
     # A minimal environment (no inherited CSAT_/DATABASE_URL/.env noise from
     # the parent process), with PATH so the interpreter and its stdlib
-    # resolve normally.
+    # resolve normally. CSAT_SKIP_DOTENV keeps a developer's .env out too.
     import os
-    env = {"PATH": os.environ.get("PATH", "")}
+    env = {"PATH": os.environ.get("PATH", ""), "CSAT_SKIP_DOTENV": "1"}
     env.update(overrides)
     return env
 

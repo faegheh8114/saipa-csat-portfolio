@@ -5,9 +5,21 @@ IMPORTANT: the CSAT_DATABASE_URL / CSAT_SECRET_KEY env vars must be set
 before `app.database` (and therefore anything importing it) is first
 imported, since the engine is created at module import time. That's why
 this happens at the very top of this file, before any `from app...` import.
+
+For the same reason, CSAT_SKIP_DOTENV=1 is set first, so app/config.py never
+loads a developer's own .env into the test run, and the plain-name settings
+that would otherwise outrank the CSAT_-prefixed test values (DATABASE_URL,
+SECRET_KEY) or change startup behavior (DEMO_*, DISABLE_API_DOCS, RENDER) are
+removed from this process's environment. Subprocess-based tests pass
+CSAT_SKIP_DOTENV=1 to their child interpreters explicitly.
 """
 import os
 import tempfile
+
+os.environ["CSAT_SKIP_DOTENV"] = "1"
+for _name in ("DATABASE_URL", "SECRET_KEY", "DEMO_MODE", "DEMO_ADMIN_PASSWORD",
+              "DEMO_STAFF_PASSWORD", "DISABLE_API_DOCS", "RENDER"):
+    os.environ.pop(_name, None)
 
 _TMP_DIR = tempfile.mkdtemp(prefix="saipa_csat_test_")
 os.environ["CSAT_DATABASE_URL"] = f"sqlite:///{_TMP_DIR}/startup.db"

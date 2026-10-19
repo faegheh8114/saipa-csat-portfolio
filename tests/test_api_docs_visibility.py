@@ -31,7 +31,7 @@ os.remove(db_path)
 
 def _run(**env_overrides) -> list[str]:
     import os
-    env = {"PATH": os.environ.get("PATH", "")}
+    env = {"PATH": os.environ.get("PATH", ""), "CSAT_SKIP_DOTENV": "1"}
     env.update(env_overrides)
     result = subprocess.run(
         [sys.executable, "-c", _PROBE],

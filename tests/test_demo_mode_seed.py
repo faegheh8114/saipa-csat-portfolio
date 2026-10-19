@@ -174,7 +174,7 @@ def _run_startup_probe(extra_env: str = "") -> str:
     import os
     result = subprocess.run(
         [sys.executable, "-c", _STARTUP_PROBE.replace("__EXTRA_ENV__", extra_env)],
-        env={"PATH": os.environ.get("PATH", "")},
+        env={"PATH": os.environ.get("PATH", ""), "CSAT_SKIP_DOTENV": "1"},
         capture_output=True, text=True, timeout=30, check=True,
     )
     return result.stdout.strip()
