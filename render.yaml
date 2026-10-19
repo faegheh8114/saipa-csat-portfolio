@@ -28,9 +28,14 @@
 
 services:
   - type: web
-    name: saipa-csat-demo
+    name: customer-satisfaction-demo
     runtime: python
     plan: free
+    # Deploy a new commit on main only after all of its CI checks pass
+    # (the GitHub Actions "Tests" workflow: jobs pytest and analysis). Render
+    # does not deploy if no checks are found or any check fails. Manual
+    # deploys from the Dashboard are not gated by this setting.
+    autoDeployTrigger: checksPass
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
