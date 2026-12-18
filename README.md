@@ -6,9 +6,17 @@ compares the dealership with company-wide figures, runs correlation analysis,
 and follows unhappy customers through to a corrective action. The UI is in
 English, with Persian (RTL) as a second language.
 
-I built this as a portfolio project. The idea came from a real problem I saw
-in a dealership service department, but everything here runs on made-up data
-and it is not used in production.
+## Why I built this
+
+Most of the work at the dealership where I work is with customers, and we
+need to know how those customers felt about the way they were treated. So we
+call them, go through a questionnaire on the phone, and enter their answers
+into this system. Having all of it in one place makes it much easier for the
+dealership to see how satisfied customers are with each part of the process,
+and where things need to get better.
+
+This repository is the public version. Everything in it runs on made-up
+data, and there is no real customer information here.
 
 ## Demo
 
