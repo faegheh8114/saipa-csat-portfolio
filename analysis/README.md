@@ -1,19 +1,19 @@
 # Independent analysis (outside the application)
 
-This folder is a separate, self-contained analytical exercise. It is **not**
-part of the running FastAPI application, does not import from `app/`, and
+This folder is a separate analysis exercise. It is not part of the running
+FastAPI application, does not import from `app/`, and
 does not use the official Q1–Q18 survey text (`app/question_bank.py`). It
-checks how well the statistical methods the application relies on recover a
+checks how well the statistical methods the application uses recover a
 known answer from synthetic data. `report.md` is the write-up.
 
-Results come in two layers, kept apart everywhere:
+The results come in two parts, which are kept separate throughout:
 
-- **single-dataset illustration**: one generated dataset (seed `20261016`),
-  analysed in `csat_drivers.ipynb`;
-- **operating characteristics**: 5,000 independently generated datasets
+- Single-dataset illustration: one generated dataset (seed `20261016`),
+  analysed in `csat_drivers.ipynb`.
+- Operating characteristics: 5,000 independently generated datasets
   (seeds `700000`–`704999`), produced by `repeated_sampling.py`.
 
-## What's here
+## Files
 
 | File | What it is |
 |---|---|
@@ -50,11 +50,13 @@ The notebook does not assume a particular working directory: it looks for
 `analysis/`, from the repository root, or from a standalone copy of the
 `analysis/` folder.
 
-## What this is not
+## Scope
 
-- Not a claim about real customers, a real dealership, or real satisfaction
-  drivers. Every figure describes synthetic data only.
-- Not a change to `app/analytics.py` or `app/seed.py`. The running
-  application is untouched by anything in this folder.
-- Not machine learning. Correlation, OLS regression and non-parametric group
-  tests only; no predictive model is trained or deployed.
+Every figure here describes synthetic data only. None of it is a claim about
+real customers, a real dealership, or what actually drives satisfaction.
+
+Nothing in this folder changes `app/analytics.py` or `app/seed.py`, and the
+running application does not depend on it.
+
+It is not machine learning either. It uses correlation, OLS regression and
+non-parametric group tests, and no predictive model is trained or deployed.
