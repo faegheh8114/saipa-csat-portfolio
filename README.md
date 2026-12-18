@@ -8,15 +8,17 @@ English, with Persian (RTL) as a second language.
 
 ## Why I built this
 
-Most of the work at the dealership where I work is with customers, and we
-need to know how those customers felt about the way they were treated. So we
-call them, go through a questionnaire on the phone, and enter their answers
-into this system. Having all of it in one place makes it much easier for the
-dealership to see how satisfied customers are with each part of the process,
-and where things need to get better.
+Most of the work at the dealership where I work is customer-facing, so we
+need structured feedback on how customers experienced each step of the
+service. We collect it by phone: after a visit we call the customer, go
+through the manufacturer's questionnaire, and enter the answers into this
+system. Because the answers are stored in one place and scored with the same
+formula as the manufacturer's figures, the dealership can see satisfaction
+per question and per month, compare itself with the company average, and
+follow up on low scores instead of losing them in spreadsheets.
 
-This repository is the public version. Everything in it runs on made-up
-data, and there is no real customer information here.
+This repository is the public version. It runs on synthetic data and contains
+no real customer information.
 
 ## Demo
 
