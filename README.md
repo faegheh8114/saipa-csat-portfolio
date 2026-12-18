@@ -6,9 +6,9 @@ compares the dealership with company-wide figures, runs correlation analysis,
 and follows unhappy customers through to a corrective action. The UI is in
 English, with Persian (RTL) as a second language.
 
-This is a portfolio project. It is based on a real problem in a dealership
-service department, but it runs on synthetic data and is not a production
-system.
+I built this as a portfolio project. The idea came from a real problem I saw
+in a dealership service department, but everything here runs on made-up data
+and it is not used in production.
 
 ## Demo
 
@@ -39,7 +39,7 @@ company's, and deal with complaints before customers leave. When this lives
 in spreadsheets and phone notebooks, the numbers are hard to trust and
 complaints get lost.
 
-This system does three things:
+So I wanted one place for all of it. The app does three things:
 
 - Runs the official 18-question survey by phone, computes CSI/CSAT, and
   compares it with the manufacturer's published monthly figures.
@@ -126,6 +126,8 @@ docs/
 
 ## Design decisions
 
+A few choices I made on purpose:
+
 - The official survey questions are fixed in `question_bank.py` and cannot
   be edited from the UI.
 - Official survey answers and internal follow-ups are in separate tables, so
@@ -184,8 +186,7 @@ and the statistics (Spearman results are checked against
 - Database queries use SQLAlchemy's query builder, except two fixed
   `ALTER TABLE` statements at startup that take no user input.
 
-This is fine for a small demo with trusted users, but it has not been
-audited. There is no login rate limiting, no audit log of who viewed what,
+That is enough for a small demo with people I trust. Nobody has audited it. There is no login rate limiting, no audit log of who viewed what,
 and sessions last as long as the browser cookie.
 
 ## Known limitations
@@ -197,9 +198,9 @@ and sessions last as long as the browser cookie.
   on Linux so far (see [`docs/deployment.md`](docs/deployment.md)).
 - Contact center agents use the `staff` role instead of a role of their own.
 
-Next, I would like to add Alembic, give agents their own role, test the
-Windows deployment on real machines, and extend `analysis/` to correlated
-and non-linear drivers.
+If I keep working on it, the next things would be Alembic, a separate role
+for agents, a real Windows test, and harder synthetic data in `analysis/`
+(drivers that are correlated or non-linear).
 
 ## Local installation and development
 
